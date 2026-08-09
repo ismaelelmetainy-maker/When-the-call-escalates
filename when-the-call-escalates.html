@@ -1,0 +1,2146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>When the Call Escalates</title>
+<style>
+  :root{
+    --navy:#080828;
+    --blue:#4D88E8;
+    --coral:#F26A44;
+    --orange:#FFBC3A;
+    --teal:#40BDA9;
+    --lightblue:#EBF4FF;
+    --white:#FFFFFF;
+    --ink:#0F1130;
+    --muted:#5B6178;
+    --card:#FFFFFF;
+    --line:#E3E8F5;
+    --radius:14px;
+    --shadow:0 8px 24px rgba(8,8,40,0.08);
+    --font-en:"Segoe UI","Helvetica Neue",Arial,sans-serif;
+    --font-ar:"Segoe UI","Tahoma","Geeza Pro",sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--lightblue);color:var(--ink);font-family:var(--font-en);}
+  body[dir="rtl"]{font-family:var(--font-ar);}
+  button{font-family:inherit;cursor:pointer;}
+  #app{min-height:100vh;display:flex;flex-direction:column;}
+  .hidden{display:none !important;}
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    background:var(--navy);color:var(--white);
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 22px;flex-wrap:wrap;gap:10px;
+    position:sticky;top:0;z-index:50;
+  }
+  .brandmark{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:0.3px;font-size:14px;}
+  .brandmark .dot{width:10px;height:10px;background:var(--coral);border-radius:2px;display:inline-block;}
+  .logo-img{display:block;height:28px;width:auto;max-width:160px;object-fit:contain;}
+  .logo-img.logo-large{height:64px;max-width:260px;}
+  @media (max-width:640px){ .logo-img{height:22px;max-width:120px;} }
+  .topbar-center{font-size:13px;opacity:0.85;font-weight:600;letter-spacing:0.5px;}
+  .langtoggle{display:flex;gap:6px;background:rgba(255,255,255,0.08);padding:4px;border-radius:999px;}
+  .langtoggle button{
+    background:transparent;border:none;color:var(--white);padding:10px 14px;min-height:38px;border-radius:999px;font-size:13px;font-weight:600;opacity:0.7;
+  }
+  .langtoggle button.active{background:var(--blue);opacity:1;}
+  .restartlink{background:transparent;border:none;color:rgba(255,255,255,0.6);font-size:12px;text-decoration:underline;padding:4px;}
+
+  .progresswrap{height:4px;background:rgba(255,255,255,0.08);}
+  .progressbar{height:100%;background:linear-gradient(90deg,var(--blue),var(--teal));transition:width .4s ease;}
+
+  /* ---------- Main container ---------- */
+  main{flex:1;display:flex;flex-direction:column;align-items:center;padding:28px 16px 60px;}
+  .screen{width:100%;max-width:880px;animation:fadein .35s ease;}
+  @keyframes fadein{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+  @media (prefers-reduced-motion: reduce){
+    .screen{animation:none;}
+    *{transition:none !important;animation:none !important;}
+  }
+
+  h1{font-size:26px;margin:0 0 10px;color:var(--navy);line-height:1.3;}
+  h2{font-size:20px;margin:0 0 12px;color:var(--navy);}
+  p{line-height:1.6;color:var(--ink);}
+  .lede{font-size:16px;color:var(--muted);}
+
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px;margin-bottom:16px;border:1px solid var(--line);}
+  .center-card{text-align:center;}
+
+  .btn{
+    border:none;border-radius:10px;padding:13px 26px;font-size:15px;font-weight:700;
+    display:inline-flex;align-items:center;gap:8px;
+  }
+  .btn-primary{background:var(--navy);color:var(--white);}
+  .btn-primary:hover{background:#151545;}
+  .btn-secondary{background:var(--white);color:var(--navy);border:2px solid var(--navy);}
+  .btn-teal{background:var(--teal);color:var(--white);}
+  .btn-ghost{background:transparent;color:var(--muted);text-decoration:underline;padding:6px 4px;font-weight:600;font-size:13px;}
+  .btn:disabled{opacity:0.4;cursor:not-allowed;}
+  .btn-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px;}
+  body[dir="rtl"] .btn-row{flex-direction:row-reverse;justify-content:flex-end;}
+
+  /* ---------- Language select ---------- */
+  .langgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px;}
+  .langcard{background:var(--white);border:2px solid var(--line);border-radius:var(--radius);padding:26px;text-align:center;box-shadow:var(--shadow);}
+  .langcard h3{margin:0 0 4px;color:var(--navy);font-size:19px;}
+  .langcard span{color:var(--muted);font-size:13px;}
+  .langcard button{margin-top:14px;width:100%;}
+  @media (max-width:520px){.langgrid{grid-template-columns:1fr;}}
+
+  /* ---------- Intro ---------- */
+  .loopchips{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0;}
+  .chip{background:var(--lightblue);color:var(--navy);font-weight:700;font-size:13px;padding:8px 16px;border-radius:999px;letter-spacing:0.4px;}
+  .esttime{display:inline-block;background:var(--navy);color:var(--white);font-size:13px;font-weight:600;padding:8px 16px;border-radius:999px;margin-top:6px;}
+
+  /* ---------- Call scenario shell ---------- */
+  .call-shell{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;border:1px solid var(--line);}
+  .call-head{
+    background:var(--navy);color:var(--white);padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  }
+  .caller-id{display:flex;align-items:center;gap:12px;}
+  .avatar{width:42px;height:42px;border-radius:50%;background:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--white);flex-shrink:0;}
+  .caller-meta .name{font-weight:700;font-size:14px;}
+  .caller-meta .status{font-size:12px;opacity:0.75;display:flex;align-items:center;gap:5px;}
+  .livedot{width:6px;height:6px;border-radius:50%;background:var(--teal);display:inline-block;animation:pulse 1.6s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+
+  .statepanel{display:flex;gap:16px;flex-wrap:wrap;}
+  .statitem{text-align:center;min-width:74px;}
+  .statitem .label{font-size:10px;text-transform:uppercase;letter-spacing:0.6px;opacity:0.7;}
+  .statitem .val{font-size:12px;font-weight:700;margin-top:2px;}
+  .tension-bars{display:flex;gap:3px;justify-content:center;margin-top:4px;}
+  .tbar{width:5px;height:10px;border-radius:2px;background:rgba(255,255,255,0.25);}
+  .tbar.on{background:var(--coral);}
+  .tbar.on.calmtone{background:var(--teal);}
+
+  .transcript{padding:20px;max-height:340px;overflow-y:auto;background:var(--lightblue);}
+  .bubble-row{display:flex;margin-bottom:12px;}
+  .bubble-row.agent{justify-content:flex-end;}
+  body[dir="rtl"] .bubble-row.customer{justify-content:flex-end;}
+  body[dir="rtl"] .bubble-row.agent{justify-content:flex-start;}
+  .bubble{max-width:74%;padding:11px 15px;border-radius:14px;font-size:14.5px;line-height:1.5;box-shadow:0 2px 6px rgba(8,8,40,0.06);}
+  .bubble.customer{background:var(--white);color:var(--ink);border:1px solid var(--line);border-bottom-left-radius:4px;}
+  .bubble.agent{background:var(--blue);color:var(--white);border-bottom-right-radius:4px;}
+  body[dir="rtl"] .bubble.customer{border-bottom-left-radius:14px;border-bottom-right-radius:4px;}
+  body[dir="rtl"] .bubble.agent{border-bottom-right-radius:14px;border-bottom-left-radius:4px;}
+  .bubble.clickable{cursor:pointer;border:2px solid transparent;}
+  .bubble.clickable:hover{border-color:var(--coral);}
+  .bubble.clickable:focus-visible{outline:3px solid var(--orange);outline-offset:2px;}
+  .bubble.selectedline{border-color:var(--coral) !important;background:#FFF1EB;}
+
+  .decision-area{padding:20px;border-top:1px solid var(--line);}
+  .decision-prompt{font-weight:700;color:var(--navy);margin-bottom:12px;font-size:15px;}
+  .options{display:flex;flex-direction:column;gap:10px;}
+  .optbtn{
+    text-align:left;background:var(--white);border:2px solid var(--line);border-radius:12px;padding:14px 16px;font-size:14.5px;line-height:1.5;color:var(--ink);width:100%;
+  }
+  body[dir="rtl"] .optbtn{text-align:right;}
+  .optbtn:hover:not(:disabled){border-color:var(--blue);background:var(--lightblue);}
+  .optbtn:focus-visible{outline:3px solid var(--orange);outline-offset:2px;}
+  .optbtn.tried{opacity:0.45;border-style:dashed;}
+  .optbtn.tried .triedtag{display:inline-block;font-size:11px;background:var(--muted);color:var(--white);padding:2px 8px;border-radius:999px;margin-inline-start:8px;}
+  .optbtn:disabled{cursor:not-allowed;}
+
+  .feedback-panel{padding:20px;border-top:2px solid var(--line);background:#FBFCFF;}
+  .fp-block{margin-bottom:14px;}
+  .fp-label{font-size:11px;font-weight:800;letter-spacing:0.6px;text-transform:uppercase;color:var(--coral);margin-bottom:4px;}
+  .fp-label.good{color:var(--teal);}
+  .fp-text{font-size:14.5px;line-height:1.6;}
+
+  /* ---------- STOP sequence ---------- */
+  .stop-wrap{padding:26px 20px;text-align:center;}
+  .stop-letters{display:flex;justify-content:center;gap:8px;margin-bottom:20px;}
+  .stop-letter{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;background:var(--line);color:var(--muted);}
+  .stop-letter.active{background:var(--navy);color:var(--white);}
+  .stop-letter.done{background:var(--teal);color:var(--white);}
+  .stop-step-title{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:8px;}
+  .breathe-circle{width:90px;height:90px;border-radius:50%;background:radial-gradient(circle,var(--blue),var(--navy));margin:20px auto;animation:breathe 3.2s ease-in-out infinite;}
+  @keyframes breathe{0%,100%{transform:scale(0.8);}50%{transform:scale(1.05);}}
+  .observe-opts{display:flex;flex-direction:column;gap:8px;max-width:420px;margin:16px auto 0;}
+
+  /* ---------- Open response ---------- */
+  textarea{
+    width:100%;border:2px solid var(--line);border-radius:12px;padding:14px;font-size:14.5px;font-family:inherit;min-height:110px;resize:vertical;color:var(--ink);
+  }
+  textarea:focus-visible{outline:3px solid var(--orange);border-color:var(--blue);}
+  .checklist{list-style:none;padding:0;margin:14px 0;}
+  .checklist li{display:flex;gap:10px;padding:8px 0;font-size:14.5px;align-items:flex-start;}
+  .checklist li .mark{color:var(--teal);font-weight:800;flex-shrink:0;}
+  .model-box{background:var(--lightblue);border-inline-start:4px solid var(--teal);border-radius:8px;padding:14px 16px;font-size:14.5px;line-height:1.6;margin-top:10px;}
+  body[dir="rtl"] .model-box{border-inline-start:none;border-inline-end:4px solid var(--teal);}
+
+  /* ---------- Practice badge ---------- */
+  .badge{display:inline-block;background:var(--coral);color:var(--white);font-size:11px;font-weight:800;letter-spacing:0.6px;text-transform:uppercase;padding:5px 12px;border-radius:999px;margin-bottom:10px;}
+
+  /* ---------- Calibration note ---------- */
+  .note-box{background:var(--lightblue);border-radius:10px;padding:14px 16px;font-size:13.5px;color:var(--muted);margin-top:14px;}
+
+  /* ---------- Reflection form ---------- */
+  .field{margin-bottom:20px;}
+  .field label{display:block;font-weight:700;color:var(--navy);margin-bottom:6px;font-size:14.5px;}
+  select{width:100%;padding:12px;border-radius:10px;border:2px solid var(--line);font-size:14.5px;font-family:inherit;background:var(--white);color:var(--ink);}
+
+  /* ---------- Summary ---------- */
+  .pillars{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:18px 0;}
+  .pillar{background:var(--navy);color:var(--white);border-radius:12px;padding:16px;}
+  .pillar .ptitle{color:var(--orange);font-weight:800;font-size:13px;letter-spacing:0.5px;margin-bottom:6px;}
+  .pillar .ptext{font-size:13.5px;line-height:1.5;opacity:0.9;}
+  .summary-dark{background:var(--navy);color:var(--white);border-radius:var(--radius);padding:28px;text-align:center;}
+  .summary-dark h1{color:var(--white);}
+  .behaviorlist{text-align:left;max-width:560px;margin:16px auto 0;}
+  body[dir="rtl"] .behaviorlist{text-align:right;}
+  .behaviorlist li{margin-bottom:10px;line-height:1.6;font-size:15px;}
+
+  /* ---------- Continue prompt modal ---------- */
+  .modal-overlay{position:fixed;inset:0;background:rgba(8,8,40,0.55);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px;}
+  .modal-box{background:var(--white);border-radius:16px;padding:28px;max-width:420px;width:100%;text-align:center;}
+
+  .skip-link{position:absolute;left:-999px;top:0;background:var(--navy);color:var(--white);padding:10px;z-index:200;}
+  .skip-link:focus{left:10px;top:10px;}
+
+  @media (max-width:640px){
+    .topbar{padding:12px 14px;}
+    .brandmark{font-size:12px;}
+    .call-head{flex-direction:column;align-items:flex-start;}
+    .statepanel{width:100%;justify-content:space-between;}
+    .bubble{max-width:88%;}
+    main{padding:18px 12px 50px;}
+    .card,.summary-dark{padding:18px;}
+    h1{font-size:21px;}
+    .langgrid{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+<a href="#main-content" class="skip-link">Skip to content</a>
+<div id="app"></div>
+
+<script>
+(function(){
+"use strict";
+
+const LOGO_WHITE = "data:image/png;base64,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";
+const LOGO_BLACK = "data:image/png;base64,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3bUV566tNi4k7lu/C/gPdjFUaFS9B/C2gYHRY+PQPXODfkqwVLW96oUPPvrlsRwBvJ/OjQu9VFqGP4uEvdESC+h1qv4dgNy92dz6Luwpclj1nIZ5U3Nzyeki5mjAlxXOjw8FTN3Vc3ODX8OybOxcuVfGA0CzOfcNwF8ZK7u7DscnYZGBvVOa+gcjln1Y5Ourh3r9YGZm/u9aVf1LEZHYo7lUx9In5y0kR3le+3/eu99WvK7atdZu5Zx7RzzXHCrspwTLWi0ApLGsv5kXcPngoxcfNvQYyFIHS7v39XvxvEj7YQBjRZIk9FQZA+hNgP+qqntOkpQn5fnWl+X5ll/P22ewi3PZnqdk/iK+dIXzoRAxEjZ23jy7TBs7d9Fgj1ngqlxVPxXet1Y9/wD0WQfTY9bFtTX/Z3qoh2YsaTanv6Tq3ht7SFHtOPRQhr0O4rzpcp03H+ZRXXaTMfpSEWMqvG+EeYBORexT6vUNTwBXFS6IZGk+cJiZmSuuS9Pht4vg+fEDZxck9SoFDFTLX6naC2/e4C+6Ij4cenKfMG2q6qwIdqjKH1TxKxH8UhU/rdXKS0JRTyBUTh+3oaem6xIJBoCv14dGANwTcPm8hu5A7aCqujJJ/AVFUb2A6fIJ7081+biqfwEgtQoJjQJeROQhAwOjx87OTvwelWtimTJeW2WF2F8CSESkxyp8h1WleZ6/Issa9wbk5A7Vy+P/k/wQ8qtuzlv83pplPG9hHtXc3MREozE8AdjHxrp1neKJB1SMMW9Zu3bkO7t2rYp6a4tqybPsgYHRY1WbSegZUHZDUi9+LRTIZG7OXRcmjS6dNWuGbuVcmgF5T34/jMlaMzOzObBp934SJxP33HOHHphH1zQa9vDq56IBkZabnZ26pt+uuL1xsWKaq6nk+Y4/AL+Zq/4qmwYajeaR1c5n+zvQ3AFM7+rBdkurH08Dxsw04+rVg3DKYKOhR3R33uo3hl7U5W7bNyWNRvOY6t8hUdUkyfOB65f5/dPBxGeeAuJNyEo6N+M2DsVZnivi95JoeS9S4ZeD+sRyTFjt9e+H7uf3vXJT1q+FKA/mc/dL8Bq9fD67OZ5DOY5+Pm8HG0+4QpOIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIaEX5/0h+ExmksafrAAAAAElFTkSuQmCC";
+
+/* =========================================================
+   STRINGS
+   ========================================================= */
+const T = {
+  en: {
+    brand:"SKILLS BANK", activityTag:"Learning Simulation",
+    title:"When the Call Escalates",
+    subtitle:"An Interactive Difficult-Call Simulation",
+    introLede:"Difficult calls rarely escalate in one moment. A missed signal, a defensive reaction or the wrong response at the wrong time can quickly increase tension.",
+    introBody:"Across four calls, you will practise how to notice the shift, pause before reacting, respond with skill, and recover when a response doesn't land well. You'll see how your choices affect the customer and get the chance to improve as you go.",
+    loop:["NOTICE","PAUSE","RESPOND","RECOVER"],
+    estTime:"Approx. 33–38 minutes",
+    begin:"Begin the First Call",
+    langEnName:"English", langArName:"العربية",
+    langEnDesc:"Continue in English",
+    langArDesc:"تابع بالعربية",
+    chooseLang:"Choose your language",
+    calibTitle:"Before you begin",
+    calibLede:"Here's a quick example of how a decision works in this simulation. This one isn't scored, it's just so you know what to expect.",
+    calibCustomer:"I've called twice already and nobody has given me a straight answer.",
+    calibOptA:"I can hear that's frustrating. Let me check exactly where things stand and walk you through it.",
+    calibOptB:"Okay, let me look into it.",
+    calibOptC:"I don't have any new information beyond what you were told before.",
+    calibFeedback:"Notice how the strongest option acknowledges the customer's experience before moving into information. That's the pattern you'll practise across each call.",
+    calibContinue:"Start Call 1",
+    callOf:(n)=>"CALL "+n+" OF 4",
+    practiceLabel:"QUICK PRACTICE CALL",
+    quickerNote:"You moved through the calls quickly. Let's consolidate the skill with one more short call.",
+    reviewLabel:"REVIEW & STRENGTHEN",
+    reviewIntro:"Let's revisit one of your own decisions from earlier and build on it.",
+    earlierPrompt:"Earlier, you were asked",
+    yourAnswerWas:"Your response was",
+    strengthenPrompt:"Looking back, how would you strengthen this response now?",
+    whereShift:"Where did the call begin to shift?",
+    whereShiftHint:"Tap the line where you think the tone changed.",
+    turningFeedbackGood:"That's the moment. The customer's language shifted from explaining the issue to explaining their effort, a sign they felt unheard before the conversation openly escalated.",
+    turningFeedbackOther:"That line matters, but the earlier shift is where the tension really started. Look at the moment the customer describes having to repeat themselves.",
+    continueBtn:"Continue",
+    whatContributed:"What contributed most to the escalation?",
+    whatNoticed:"What is the customer's emotional signal here?",
+    riskQuestion:"What reaction are you most at risk of having here?",
+    heardQuestion:"What should happen next in the conversation?",
+    whatSayNext:"What would you say next?",
+    whyHelped:"Why this helped",
+    whatHappened:"What happened",
+    impact:"Impact",
+    consider:"Consider",
+    tryAnother:"Try another approach",
+    useStop:"Use STOP",
+    stopIntro:"Before you respond, take a moment.",
+    stopS_title:"STOP",
+    stopS_body:"Pause. Don't answer automatically.",
+    stopT_title:"TAKE A BREATH",
+    stopT_body:"Take one slow, comfortable breath.",
+    stopO_title:"OBSERVE",
+    stopO_body:"What matters most right now?",
+    stopO1:"What am I feeling?",
+    stopO2:"What does the customer need?",
+    stopO3:"What could make this worse?",
+    stopP_title:"PROCEED",
+    stopP_body:"Choose the next helpful, professional action.",
+    stopContinue:"Continue",
+    heardSidebarTitle:"HEARD",
+    heardLetters:[["H","Hear"],["E","Empathize"],["A","Apologize"],["R","Resolve"],["D","Diagnose"]],
+    openPrompt:"You're the agent. What would you actually say next?",
+    openPlaceholder:"Type your response as you would actually say it on the call...",
+    submitBtn:"Submit",
+    compareTitle:"Compare your response",
+    checklistLead:"Did your response:",
+    checklistItems:[
+      "Acknowledge the loss of trust?",
+      "Avoid becoming defensive?",
+      "Show empathy?",
+      "Avoid an unsupported promise?",
+      "Explain what can happen next?",
+      "Give the customer something clear to respond to?"
+    ],
+    modelTitle:"One strong way to say this",
+    editResponse:"Edit My Response",
+    continueCall:"Continue",
+    reflectionTitle:"My Next-Call Plan",
+    reflectionLede:"A few practical questions to carry into your next call.",
+    r1Label:"A trigger I need to notice earlier:",
+    r2Label:"When I notice it, I will use STOP by:",
+    r3Label:"The HEARD behaviour I most want to strengthen:",
+    r4Label:"On my next difficult call, I will:",
+    r5Label:"One sign that a conversation is becoming more constructive:",
+    r5options:["The customer's tone softens","The customer starts asking practical questions","The customer confirms they understand the next step","The pace of the conversation slows down"],
+    finishBtn:"See My Summary",
+    summaryTitle:"My Next-Call Strategy",
+    summaryPillars:[
+      ["NOTICE","Recognize the emotional signal and your own reaction."],
+      ["PAUSE","Use STOP before responding automatically."],
+      ["RESPOND","Use HEARD to move the conversation forward."],
+      ["RECOVER","If a response increases tension, adjust rather than defend it."]
+    ],
+    myPlanTitle:"My action plan",
+    copyPlan:"Copy My Plan",
+    reviewCalls:"Review My Calls",
+    finish:"Finish",
+    copied:"Copied to your clipboard.",
+    restart:"Start again",
+    confirmRestartTitle:"Start again?",
+    confirmRestartBody:"Your current progress will be cleared. This can't be undone.",
+    confirmYes:"Yes, start again",
+    confirmNo:"Cancel",
+    continueActivity:"Continue My Activity",
+    startAgainFresh:"Start Again",
+    welcomeBackTitle:"Welcome back",
+    welcomeBackBody:"You have progress saved from an earlier session.",
+    tension:{Calm:"Calm",Uneasy:"Uneasy",Frustrated:"Frustrated",High:"High",Deescalating:"De-escalating"},
+    level:{low:"Low",medium:"Medium",strong:"Strong"},
+    feelsHeard:"Feels Heard", trust:"Trust", clarity:"Clarity",
+    customerLabel:"Customer", agentLabel:"You",
+    reviewTitle:"Your Calls",
+    reviewBody:"A quick look back across your four calls.",
+    close:"Close",
+    footerNote:"No client organization is represented in this simulation. All scenarios are illustrative."
+  },
+  ar: {
+    brand:"سكيلز بانك", activityTag:"محاكاة تدريبية",
+    title:"عندما تتصاعد المكالمة",
+    subtitle:"محاكاة تفاعلية للتعامل مع المكالمات الصعبة",
+    introLede:"المكالمات الصعبة نادرًا ما تتصاعد في لحظة واحدة. إشارة اتفوتت، رد فعل دفاعي، أو رد غلط في التوقيت الغلط ممكن يزود التوتر بسرعة.",
+    introBody:"على مدار أربع مكالمات، هتتمرن على إزاي تلاحظ التغيير، تاخد لحظة قبل ما ترد، ترد برد احترافي، وتسترجع الموقف لو الرد اللي قلته ماكانش مناسب. هتشوف إزاي اختياراتك بتأثر على العميل، وهتاخد فرصة تحسّن ردك أول بأول.",
+    loop:["لاحظ","توقف","رد","استرجع"],
+    estTime:"المدة المتوقعة: 33–38 دقيقة تقريبًا",
+    begin:"ابدأ أول مكالمة",
+    langEnName:"English", langArName:"العربية",
+    langEnDesc:"Continue in English",
+    langArDesc:"تابع بالعربية",
+    chooseLang:"اختار اللغة",
+    calibTitle:"قبل ما تبدأ",
+    calibLede:"ده مثال سريع لإزاي القرار بيشتغل في المحاكاة دي. المثال ده مش هيتقيّم، بس عشان تعرف تتوقع إيه.",
+    calibCustomer:"أنا كلمت مرتين قبل كده ولسه محدش ادّاني إجابة واضحة.",
+    calibOptA:"متفهم إن ده مزعج. خليني أتأكد بالظبط إحنا واصلين لفين وأوضح لحضرتك.",
+    calibOptB:"تمام، خليني أشوف الموضوع.",
+    calibOptC:"معنديش معلومة جديدة غير اللي اتقالت لحضرتك قبل كده.",
+    calibFeedback:"لاحظ إن أقوى اختيار بيعترف بتجربة العميل قبل ما يدخل في المعلومات. ده النمط اللي هتتمرن عليه في كل مكالمة.",
+    calibContinue:"ابدأ المكالمة 1",
+    callOf:(n)=>"مكالمة "+n+" من 4",
+    practiceLabel:"مكالمة تدريب سريعة",
+    quickerNote:"حضرتك خلصت المكالمات بسرعة. خلينا نثبّت المهارة بمكالمة قصيرة كمان.",
+    reviewLabel:"راجع وقوّي ردك",
+    reviewIntro:"خلينا نرجع لقرار من قراراتك في مكالمة فاتت ونبني عليه.",
+    earlierPrompt:"قبل كده، اتسألت",
+    yourAnswerWas:"ردك كان",
+    strengthenPrompt:"وإنت بتراجع الموقف، إزاي ممكن تقوّي الرد ده دلوقتي؟",
+    whereShift:"فين بدأت المكالمة تتغير؟",
+    whereShiftHint:"اضغط على الجملة اللي حسيت إن النبرة اتغيرت عندها.",
+    turningFeedbackGood:"دي اللحظة. كلام العميل اتغير من شرح المشكلة لشرح مجهوده هو، وده علامة إنه حس إنه مش مسموع قبل ما المكالمة تتصاعد بشكل واضح.",
+    turningFeedbackOther:"الجملة دي مهمة، بس التغيير الأساسي بدأ قبل كده. لاحظ اللحظة اللي العميل بيوصف فيها إنه بيكرر كلامه.",
+    continueBtn:"متابعة",
+    whatContributed:"إيه اللي ساهم أكتر في تصاعد الموقف؟",
+    whatNoticed:"إيه الإشارة العاطفية اللي العميل بيظهرها هنا؟",
+    riskQuestion:"إيه رد الفعل اللي حضرتك أكتر عرضة له هنا؟",
+    heardQuestion:"إيه اللي المفروض يحصل بعد كده في المكالمة؟",
+    whatSayNext:"هترد إزاي؟",
+    whyHelped:"ليه الرد ده ساعد",
+    whatHappened:"إيه اللي حصل",
+    impact:"الأثر",
+    consider:"فكّر في",
+    tryAnother:"جرّب أسلوب أفضل",
+    useStop:"استخدم STOP",
+    stopIntro:"قبل ما ترد، خد لحظة.",
+    stopS_title:"STOP - توقف",
+    stopS_body:"توقف. متردّش أوتوماتيكيًا.",
+    stopT_title:"خد نفس",
+    stopT_body:"خد نفس واحد هادي ومريح.",
+    stopO_title:"لاحظ",
+    stopO_body:"إيه أهم حاجة دلوقتي؟",
+    stopO1:"أنا حاسس بإيه؟",
+    stopO2:"العميل محتاج إيه؟",
+    stopO3:"إيه اللي ممكن يزوّد الموقف سوء؟",
+    stopP_title:"كمّل",
+    stopP_body:"اختار الخطوة الاحترافية الجاية اللي هتفيد.",
+    stopContinue:"متابعة",
+    heardSidebarTitle:"HEARD",
+    heardLetters:[["H","استمع"],["E","أظهر التعاطف"],["A","اعتذر"],["R","قدّم الحل"],["D","حدّد أصل المشكلة"]],
+    openPrompt:"حضرتك الموظف. هترد بإيه فعلاً؟",
+    openPlaceholder:"اكتب ردك زي ما هتقوله فعلاً في المكالمة...",
+    submitBtn:"إرسال",
+    compareTitle:"قارن ردك",
+    checklistLead:"هل ردك:",
+    checklistItems:[
+      "اعترف بفقدان الثقة؟",
+      "ابتعد عن رد الفعل الدفاعي؟",
+      "أظهر تعاطف؟",
+      "ابتعد عن وعد مش مضمون؟",
+      "وضّح إيه اللي ممكن يحصل بعد كده؟",
+      "دّى العميل حاجة واضحة يرد عليها؟"
+    ],
+    modelTitle:"صياغة قوية لنفس الرد",
+    editResponse:"عدّل ردي",
+    continueCall:"متابعة",
+    reflectionTitle:"خطتك للمكالمة الجاية",
+    reflectionLede:"كام سؤال عملي تاخده معاك للمكالمة الجاية.",
+    r1Label:"إشارة (تريجر) عايز ألاحظها بدري:",
+    r2Label:"لما ألاحظها، هستخدم STOP إزاي:",
+    r3Label:"سلوك HEARD اللي عايز أقوّيه أكتر:",
+    r4Label:"في المكالمة الصعبة الجاية، هعمل إيه:",
+    r5Label:"علامة إن المكالمة بقت أكتر إيجابية:",
+    r5options:["نبرة العميل بتهدى","العميل بيبدأ يسأل أسئلة عملية","العميل بيأكد إنه فاهم الخطوة الجاية","إيقاع المكالمة بيهدى"],
+    finishBtn:"شوف ملخصي",
+    summaryTitle:"استراتيجيتي للمكالمة الجاية",
+    summaryPillars:[
+      ["لاحظ","اتعرف على الإشارة العاطفية ورد فعلك انت."],
+      ["توقف","استخدم STOP قبل ما ترد أوتوماتيكيًا."],
+      ["رد","استخدم HEARD عشان تكمّل المكالمة قدام."],
+      ["استرجع","لو الرد زوّد التوتر، عدّله بدل ما تدافع عنه."]
+    ],
+    myPlanTitle:"خطتي",
+    copyPlan:"انسخ خطتي",
+    reviewCalls:"راجع مكالماتي",
+    finish:"إنهاء",
+    copied:"اتنسخت في الحافظة.",
+    restart:"ابدأ من جديد",
+    confirmRestartTitle:"تبدأ من جديد؟",
+    confirmRestartBody:"هيتم مسح تقدمك الحالي. مينفعش نرجعه بعد كده.",
+    confirmYes:"أيوه، ابدأ من جديد",
+    confirmNo:"إلغاء",
+    continueActivity:"أكمل نشاطي",
+    startAgainFresh:"ابدأ من جديد",
+    welcomeBackTitle:"أهلاً بيك تاني",
+    welcomeBackBody:"عندك تقدم محفوظ من جلسة سابقة.",
+    tension:{Calm:"هادئ",Uneasy:"متضايق",Frustrated:"محبط",High:"مرتفع",Deescalating:"في تهدئة"},
+    level:{low:"منخفض",medium:"متوسط",strong:"قوي"},
+    feelsHeard:"حاسس إنه مسموع", trust:"الثقة", clarity:"الوضوح",
+    customerLabel:"العميل", agentLabel:"حضرتك",
+    reviewTitle:"مكالماتك",
+    reviewBody:"نظرة سريعة على المكالمات الأربع.",
+    close:"إغلاق",
+    footerNote:"مفيش أي جهة عميل حقيقية ممثلة في المحاكاة دي. كل السيناريوهات توضيحية."
+  }
+};
+
+/* =========================================================
+   SCENARIO DATA
+   quality: 'best' | 'partial' | 'escalating'
+   mode: 'analysis' (single feedback, always continue) | default 'response' (retry-until-best)
+   contextLine: optional single customer utterance shown above a node's prompt
+   ========================================================= */
+const SCENARIOS = [
+{
+  id:"s1", theme:{en:"The Warning Signs",ar:"علامات التحذير"},
+  objective:{en:"Spot the moment a conversation begins to escalate, and what it takes to steady it again.",ar:"لاحظ اللحظة اللي المكالمة بدأت تتصاعد فيها، وإيه اللي بيرجعها تهدى تاني."},
+  transcript:[
+    {speaker:"customer", en:"Hi, I'm calling about the request I submitted last week. I still don't have an update.", ar:"أهلاً، بكلم حضرتك بخصوص الطلب اللي قدمته الأسبوع اللي فات. لسه معنديش أي تحديث."},
+    {speaker:"agent", en:"I can see the request here. Let me walk you through where things stand.", ar:"شايف الطلب قدامي. خليني أوضح لحضرتك إحنا وصلنا لفين."},
+    {speaker:"customer", en:"Okay. I already went through this with someone else two days ago, though.", ar:"تمام. بس أنا فعلاً شرحت الموضوع ده لواحد زميلك من يومين."},
+    {speaker:"agent", en:"Right, so as I mentioned, the request goes through a review stage before it's finalized.", ar:"أيوه، زي ما قلت، الطلب بيعدي على مرحلة مراجعة قبل ما يتقفل."},
+    {speaker:"customer", en:"I've already explained this twice. I just want someone to tell me what's actually happening.", ar:"أنا شرحت الموضوع ده مرتين. أنا بس عايز حد يقولّي إيه اللي بيحصل فعلاً.", turningPoint:true},
+    {speaker:"agent", en:"As I said, it's still in review. That's the process for every request.", ar:"زي ما قلتلك، لسه في المراجعة. ده الإجراء المتبع لأي طلب."},
+    {speaker:"customer", en:"You're not listening to me. That's exactly what everyone keeps telling me.", ar:"حضرتك مش بتسمعني. ده بالظبط اللي الكل بيقوله."}
+  ],
+  turningPointFeedback:{
+    correct:{en:"That's the moment. The customer signalled they'd already repeated themselves, before the conversation openly escalated at the last line.",ar:"دي اللحظة. العميل قال إنه كرر كلامه قبل كده، قبل ما المكالمة تتصاعد بشكل واضح في آخر جملة."},
+    other:{en:"That line matters, but the real shift happened earlier, when the customer first said they'd already explained this twice.",ar:"الجملة دي مهمة، بس التغيير الحقيقي حصل قبل كده، لما العميل قال إنه شرح الموضوع مرتين قبل كده."}
+  },
+  nodes:[
+    {
+      id:"s1n1", type:"mcq", mode:"analysis",
+      prompt:{en:"What contributed most to the escalation?",ar:"إيه اللي ساهم أكتر في تصاعد الموقف؟"},
+      options:[
+        {id:"a",quality:"best",
+          label:{en:"The agent moved back into explaining the process without acknowledging the customer had already repeated the issue twice.",ar:"الموظف رجع يشرح الإجراء تاني من غير ما يعترف إن العميل كرر المشكلة مرتين قبل كده."},
+          consequence:{en:"That's the sharper read. Repeating an accurate explanation isn't the same as being heard.",ar:"ده الفهم الأدق. تكرار شرح صحيح مش نفسه إنك تكون مسموع."}},
+        {id:"b",quality:"partial",
+          label:{en:"The agent explained the review stage clearly, but didn't check whether the customer already understood it.",ar:"الموظف شرح مرحلة المراجعة بوضوح، بس ماتأكدش لو العميل فاهمها بالفعل من قبل."},
+          consequence:{en:"Clarity is good, but the missing piece here is acknowledgment, not more explanation.",ar:"الوضوح كويس، بس الحاجة الناقصة هنا هي الاعتراف، مش شرح زيادة."}},
+        {id:"c",quality:"partial",
+          label:{en:"The customer's tone hardened before the agent had a real chance to offer any new information.",ar:"نبرة العميل اتصلبت قبل ما الموظف ياخد فرصة حقيقية يقول معلومة جديدة."},
+          consequence:{en:"True, but that tone shift was a symptom of feeling unheard, not the original cause.",ar:"صحيح، بس التغيير ده في النبرة كان نتيجة الإحساس بعدم السمع، مش السبب الأصلي."}}
+      ]
+    },
+    {
+      id:"s1n1b", type:"mcq", mode:"analysis",
+      prompt:{en:"What is the customer's underlying concern right now, beyond the words they're using?",ar:"إيه قلق العميل الحقيقي دلوقتي، غير الكلام اللي بيقوله؟"},
+      options:[
+        {id:"a",quality:"best",
+          label:{en:"They want confirmation that someone is actually taking ownership, not just another explanation of the steps.",ar:"عايز تأكيد إن حد فعلاً واخد مسؤولية الموضوع، مش بس شرح تاني للخطوات."},
+          consequence:{en:"That's the real concern underneath the words. Ownership matters more than timing right now.",ar:"ده القلق الحقيقي تحت الكلام. المسؤولية أهم من التوقيت دلوقتي."}},
+        {id:"b",quality:"partial",
+          label:{en:"They want to know exactly how many days are left before the review finishes completely.",ar:"عايز يعرف بالظبط فاضل كام يوم على ما المراجعة تخلص خالص."},
+          consequence:{en:"A fair thing to want, but it's not really what's driving the frustration in this moment.",ar:"حاجة معقولة يعرفها، بس مش هي فعلاً اللي بتسبب الإحباط في اللحظة دي."}},
+        {id:"c",quality:"partial",
+          label:{en:"They want confirmation that the process is being followed correctly on their specific request.",ar:"عايز تأكيد إن الإجراء بيتنفذ صح على الطلب بتاعه بالتحديد."},
+          consequence:{en:"Reasonable, but confirming the process alone doesn't address why the customer feels unheard.",ar:"معقول، بس تأكيد الإجراء لوحده مش بيعالج ليه العميل حاسس إنه مش مسموع."}}
+      ]
+    },
+    {
+      id:"s1n2", type:"mcq",
+      prompt:{en:"What would you say next?",ar:"هترد إزاي؟"},
+      options:[
+        {id:"a",quality:"partial",
+          label:{en:"I understand this is frustrating. The review stage usually takes a few more days, so it should move soon.",ar:"فاهم إن ده مزعج. مرحلة المراجعة بتاخد كام يوم زيادة عادةً، فمن المفروض تتحرك قريب."},
+          consequence:{en:"I guess that helps a little, but I still don't really know what's happening.",ar:"أظن ده ساعد شوية، بس لسه معرفش إيه اللي بيحصل فعلاً."},
+          impact:{en:"The timeline was useful information, but it didn't acknowledge that the customer already feels unheard.",ar:"التوقيت كان معلومة مفيدة، بس ماعترفش إن العميل حاسس بالفعل إنه مش مسموع."},
+          consider:{en:"What single sentence could acknowledge the repeated effort before returning to the timeline?",ar:"إيه الجملة اللي ممكن تعترف بالمجهود المتكرر قبل ما ترجع للتوقيت؟"}},
+        {id:"b",quality:"escalating",
+          label:{en:"As I mentioned, the request is still in review, that's the standard process for every case.",ar:"زي ما قلت، الطلب لسه في المراجعة، ده الإجراء المتبع في كل الحالات."},
+          consequence:{en:"That's exactly what I keep hearing. Nobody's actually listening.",ar:"ده بالظبط اللي فاضل أسمعه. محدش فعلاً بيسمعني."},
+          impact:{en:"Restating the standard process, even accurately, repeated the exact pattern that triggered the frustration.",ar:"تكرار الإجراء القياسي، حتى لو صح، كرر بالظبط النمط اللي سبب الإحباط."},
+          consider:{en:"What would show this customer that this call is different from the last two?",ar:"إيه اللي ممكن يوري للعميل إن المكالمة دي مختلفة عن اللي فاتوا؟"}},
+        {id:"c",quality:"best",
+          label:{en:"I hear that you've explained this more than once. Let me check exactly where things stand so I can answer clearly.",ar:"متفهم إن حضرتك شرحت الموضوع أكتر من مرة. خليني أتأكد بالظبط إحنا واصلين لفين عشان أرد بوضوح."},
+          consequence:{en:"Okay. At least now I understand what's actually happening.",ar:"تمام. على الأقل دلوقتي فهمت إيه اللي بيحصل فعلاً."},
+          why:{en:"It named the repeated effort directly. That's what needed to happen before any new information could land.",ar:"اعترفت بالمجهود المتكرر بشكل مباشر. ده اللي كان لازم يحصل قبل ما أي معلومة جديدة توصل."}}
+      ]
+    },
+    {
+      id:"s1n3", type:"mcq", mode:"analysis",
+      prompt:{en:"Why did that response actually help move the call forward?",ar:"ليه الرد ده فعلاً ساعد المكالمة تتقدم؟"},
+      options:[
+        {id:"a",quality:"best",
+          label:{en:"It named the customer's repeated effort directly, which reduced their need to keep proving they'd already explained it.",ar:"اعترف بمجهود العميل المتكرر بشكل مباشر، وده قلل احتياجه إنه يفضل يثبت إنه شرح الموضوع قبل كده."},
+          consequence:{en:"That's the actual mechanism. Being heard mattered more here than any promise about timing.",ar:"ده الأثر الحقيقي. الإحساس بالسمع كان أهم من أي وعد بخصوص الوقت."}},
+        {id:"b",quality:"partial",
+          label:{en:"It suggested the review stage would move noticeably faster than before, which reassured the customer.",ar:"اقترح إن مرحلة المراجعة هتتحرك أسرع بشكل ملحوظ عن قبل، وده طمّن العميل."},
+          consequence:{en:"That's a fair read of reassurance, but the response didn't actually promise a faster timeline.",ar:"ده فهم معقول للطمأنة، بس الرد فعلاً ماوعدش بتوقيت أسرع."}},
+        {id:"c",quality:"partial",
+          label:{en:"It matched the seriousness of the customer's tone, which showed the agent was taking the call seriously.",ar:"طابق جدية نبرة العميل، وده وضح إن الموظف بياخد المكالمة بجدية."},
+          consequence:{en:"Matching tone helps, but the real shift came from being specifically acknowledged, not just taken seriously.",ar:"مطابقة النبرة بتساعد، بس التغيير الحقيقي جه من الاعتراف المحدد، مش بس الجدية."}}
+      ]
+    },
+    {
+      id:"s1n4", type:"mcq",
+      contextLine:{en:"So what actually happens from here?",ar:"طيب هيحصل إيه بالظبط بعد كده؟"},
+      prompt:{en:"What would you say next?",ar:"هترد إزاي؟"},
+      options:[
+        {id:"a",quality:"partial",
+          label:{en:"The review should be finished within the next few days, and you'll see an update once it closes.",ar:"المراجعة المفروض تخلص خلال كام يوم جايين، وهتلاقي تحديث بمجرد ما تتقفل."},
+          consequence:{en:"Okay, but who's actually going to tell me when that happens?",ar:"تمام، بس مين اللي هيقولّي فعلاً لما ده يحصل؟"},
+          impact:{en:"A timeline alone doesn't close the trust gap, the customer wants a specific point of accountability too.",ar:"التوقيت لوحده مش بيقفل فجوة الثقة، العميل عايز كمان نقطة مسؤولية محددة."},
+          consider:{en:"What would add ownership to this answer without changing the timeline?",ar:"إيه اللي ممكن يضيف مسؤولية للرد ده من غير ما يغير التوقيت؟"}},
+        {id:"b",quality:"escalating",
+          label:{en:"I'll make sure this stays on my radar and follow up with you directly once there's movement.",ar:"هتأكد إن الموضوع ده فاضل قدامي وهتابع معاك مباشرة لما يبقى فيه تحرك."},
+          consequence:{en:"Alright... but roughly when should I expect that?",ar:"تمام... بس تقريبًا هستنى ده إمتى؟"},
+          impact:{en:"Ownership without any sense of timing left the customer without something concrete to hold onto.",ar:"المسؤولية من غير أي إحساس بالتوقيت سابت العميل من غير حاجة ملموسة يمسك بيها."},
+          consider:{en:"What specific timeframe could you add here?",ar:"إيه التوقيت المحدد اللي ممكن تضيفه هنا؟"}},
+        {id:"c",quality:"best",
+          label:{en:"The review should close within a few days, and I'll personally follow up with you once it does.",ar:"المراجعة المفروض تتقفل خلال كام يوم، وهتابع معاك بنفسي بمجرد ما تخلص."},
+          consequence:{en:"Alright. That's actually clear. Thank you.",ar:"تمام. ده فعلاً واضح. شكرًا."},
+          why:{en:"It gave both a timeframe and a named point of accountability, which is what closes the loop for a customer who no longer trusts vague reassurance.",ar:"دّى كل من التوقيت ونقطة مسؤولية محددة، وده اللي بيقفل الدائرة لعميل بقى مش بيصدق طمأنة غامضة."}}
+      ]
+    },
+    {
+      id:"s1n5", type:"mcq", mode:"analysis",
+      prompt:{en:"A colleague drafted this line for a similar case: It's still in review, so there's nothing more I can add right now. What's the most useful addition to strengthen it?",ar:"زميلك كتب الجملة دي لحالة شبيهة: لسه في المراجعة، مفيش حاجة زيادة أقدر أضيفها دلوقتي. إيه أكتر إضافة ممكن تقوّي الرد ده؟"},
+      options:[
+        {id:"a",quality:"best",
+          label:{en:"Add a line that acknowledges the customer has already raised this more than once, before repeating the status.",ar:"ضيف جملة تعترف إن العميل أثار الموضوع ده أكتر من مرة قبل كده، قبل ما تكرر الحالة."},
+          consequence:{en:"That's the missing piece. Everything else is accurate, it just needs the acknowledgment first.",ar:"دي الحاجة الناقصة. الباقي كله صح، بس محتاج الاعتراف الأول."}},
+        {id:"b",quality:"partial",
+          label:{en:"Add a specific apology for the inconvenience the ongoing delay has caused the customer so far.",ar:"ضيف اعتذار محدد عن الإزعاج اللي التأخير المستمر سببه للعميل لحد دلوقتي."},
+          consequence:{en:"An apology is reasonable, but it doesn't address why this specific customer feels unheard.",ar:"الاعتذار معقول، بس مش بيعالج ليه العميل ده بالتحديد حاسس إنه مش مسموع."}},
+        {id:"c",quality:"partial",
+          label:{en:"Add a short explanation of exactly what the review stage checks before it can close.",ar:"ضيف شرح قصير لإيه اللي مرحلة المراجعة بتتأكد منه قبل ما تتقفل."},
+          consequence:{en:"More process detail is exactly what already frustrated the customer once. Repeating it won't help.",ar:"تفاصيل إجراء زيادة هي بالظبط اللي أحبطت العميل قبل كده. تكرارها مش هيفيد."}}
+      ]
+    }
+  ]
+},
+{
+  id:"s2", theme:{en:"Your Reaction Matters",ar:"رد فعلك هو اللي بيفرق"},
+  objective:{en:"Recognize your own trigger, and use STOP before your reaction shapes the call.",ar:"اتعرف على التريجر بتاعك انت، واستخدم STOP قبل ما رد فعلك يوجّه المكالمة."},
+  transcript:[
+    {speaker:"customer", en:"This is the second time this has happened and nobody seems to take it seriously.", ar:"دي المرة التانية اللي بتحصل، وحد فيكم مش واخد الموضوع بجدية."},
+    {speaker:"agent", en:"I understand that's frustrating. Let me look into what happened.", ar:"فاهم إن ده مزعج. خليني أشوف إيه اللي حصل."},
+    {speaker:"customer", en:"I honestly don't know why I'm wasting my time talking to you.", ar:"أنا مش عارف ليه بضيع وقتي وأنا باكلم حضرتك أصلاً.", trigger:true}
+  ],
+  nodes:[
+    {
+      id:"s2n1", type:"mcq", mode:"analysis",
+      prompt:{en:"What is the customer's emotional signal here?",ar:"إيه الإشارة العاطفية اللي العميل بيظهرها هنا؟"},
+      options:[
+        {id:"a",quality:"best",
+          label:{en:"Frustration that's starting to turn personal, aimed at whoever happens to answer the call.",ar:"إحباط بدأ يبقى شخصي، وموجّه لأي حد بيرد على المكالمة دلوقتي."},
+          consequence:{en:"That's the read that will help you most in the next few moments.",ar:"ده الفهم اللي هيفيدك أكتر في اللحظات الجاية."}},
+        {id:"b",quality:"partial",
+          label:{en:"Impatience about how long the underlying issue has taken to resolve so far.",ar:"استعجال بخصوص طول الوقت اللي أخده حل المشكلة الأساسية لحد دلوقتي."},
+          consequence:{en:"There's impatience present, but the line goes further than timing alone.",ar:"الاستعجال موجود فعلاً، بس الجملة أبعد من مجرد التوقيت."}},
+        {id:"c",quality:"partial",
+          label:{en:"Uncertainty about who is actually responsible for resolving this specific issue.",ar:"عدم يقين بخصوص مين فعلاً مسؤول عن حل المشكلة دي بالتحديد."},
+          consequence:{en:"That's a reasonable read of the earlier lines, but not quite what's driving this one.",ar:"ده فهم معقول للجمل اللي فاتت، بس مش بالظبط اللي بيوجّه الجملة دي."}}
+      ]
+    },
+    {
+      id:"s2n2", type:"mcq", mode:"analysis",
+      prompt:{en:"What reaction are you most at risk of having here?",ar:"إيه رد الفعل اللي حضرتك أكتر عرضة له هنا؟"},
+      options:[
+        {id:"a",quality:"escalating",
+          label:{en:"Wanting to defend yourself, since the comment lands as a personal criticism.",ar:"عايز تدافع عن نفسك، لأن التعليق حاسس إنه نقد شخصي."},
+          consequence:{en:"That instinct is common, and it's exactly what raises tension if it drives your next words.",ar:"الإحساس ده طبيعي، وده بالظبط اللي بيزوّد التوتر لو تحكم في كلامك الجاي."}},
+        {id:"b",quality:"partial",
+          label:{en:"Rushing to close the call quickly before the tone gets any worse than this.",ar:"الاستعجال في إنهاء المكالمة بسرعة قبل ما النبرة تزيد سوء عن كده."},
+          consequence:{en:"A real risk, and one that often follows right behind the first.",ar:"خطر حقيقي، وغالبًا بييجي على طول بعد الأول."}},
+        {id:"c",quality:"best",
+          label:{en:"Recognizing the frustration without absorbing it as something said about you personally.",ar:"إنك تدرك الإحباط من غير ما تستقبله كإنه موجّه لك انت شخصيًا."},
+          consequence:{en:"That awareness is exactly what keeps the next response steady.",ar:"الوعي ده بالظبط اللي بيخلي ردك الجاي ثابت."}}
+      ]
+    },
+    { id:"s2stop", type:"stop" },
+    {
+      id:"s2n3", type:"mcq",
+      prompt:{en:"What would you say next?",ar:"هترد إزاي؟"},
+      options:[
+        {id:"a",quality:"partial",
+          label:{en:"I understand you're upset. Let me pull up the account and see what I can find.",ar:"فاهم إن حضرتك متضايق. خليني أفتح الحساب وأشوف ألاقي إيه."},
+          consequence:{en:"Fine. Just don't tell me the same thing again.",ar:"تمام. بس متقولّيش نفس الكلام تاني."},
+          impact:{en:"The empathy landed, but moving straight into the account skipped naming what happened first.",ar:"التعاطف وصل، بس الانتقال على طول للحساب تجاهل إنك تسمّي اللي حصل الأول."},
+          consider:{en:"What would it sound like to name what's been happening before moving into the account?",ar:"إيه اللي ممكن يسمّي اللي بيحصل قبل ما تنتقل للحساب؟"}},
+        {id:"b",quality:"escalating",
+          label:{en:"I'm here to help, there's really no need to put it that way.",ar:"أنا هنا عشان أساعد، مفيش داعي إنك تقول الكلام بالشكل ده."},
+          consequence:{en:"Forget it. Just tell me what's happening.",ar:"خلاص سيبها. بس قولّي إيه اللي بيحصل."},
+          impact:{en:"Addressing the comment itself, rather than the concern behind it, made the customer pull back.",ar:"إنك ترد على التعليق نفسه، مش على القلق اللي وراه، خلى العميل يقفل الموضوع."},
+          consider:{en:"What would keep the focus on the customer's concern instead of on the comment?",ar:"إيه اللي ممكن يخلي التركيز على قلق العميل بدل التعليق نفسه؟"}},
+        {id:"c",quality:"best",
+          label:{en:"I want to help sort this out. Let's start with what's been happening, so I have the full picture.",ar:"عايز أساعد نحل الموضوع ده. خلينا نبدأ باللي حصل بالظبط، عشان تبقى الصورة واضحة عندي."},
+          consequence:{en:"Fine. It started when...",ar:"تمام. الموضوع بدأ لما..."},
+          why:{en:"Staying steady instead of reacting to the personal edge gave the customer room to re-engage on the actual issue.",ar:"إنك تفضل ثابت بدل ما ترد على الحدة الشخصية دّى العميل مساحة يكمّل الحوار على المشكلة الحقيقية."}}
+      ]
+    },
+    {
+      id:"s2n4", type:"mcq", mode:"analysis",
+      prompt:{en:"Why did staying steady work better here than addressing the comment directly?",ar:"ليه إنك تفضل ثابت اشتغل أحسن من إنك ترد على التعليق مباشرة؟"},
+      options:[
+        {id:"a",quality:"best",
+          label:{en:"It kept the conversation focused on the customer's actual problem instead of on the tone of one line.",ar:"خلى المكالمة مركزة على مشكلة العميل الحقيقية بدل نبرة جملة واحدة."},
+          consequence:{en:"That's the key shift. The problem, not the phrasing, is what actually needed solving.",ar:"ده التحول الأساسي. المشكلة، مش طريقة الكلام، هي اللي كانت محتاجة تتحل."}},
+        {id:"b",quality:"partial",
+          label:{en:"It avoided a longer argument about who was right, which most customers tend to appreciate.",ar:"تجنب جدال أطول حوالين مين صح، وده حاجة أغلب العملاء بيقدروها."},
+          consequence:{en:"Avoiding an argument helps, but that's a side effect, not the actual reason it worked.",ar:"تجنب الجدال بيساعد، بس ده نتيجة جانبية، مش السبب الحقيقي اللي خلاه ينجح."}},
+        {id:"c",quality:"partial",
+          label:{en:"It made the agent sound calmer than the customer, which usually lowers tension on a call.",ar:"خلى الموظف يبان أهدى من العميل، وده عادةً بيقلل التوتر في المكالمة."},
+          consequence:{en:"Calm tone helps set the mood, but the real work was redirecting to the actual concern.",ar:"الهدوء بيساعد يضبط الجو، بس الشغل الحقيقي كان إعادة التوجيه للقلق الفعلي."}}
+      ]
+    },
+    {
+      id:"s2n5", type:"mcq",
+      contextLine:{en:"It started when my last payment didn't go through, and nobody told me why.", ar:"الموضوع بدأ لما آخر دفعة عملتها ماعدتش، ومحدش قالّي ليه."},
+      prompt:{en:"What would you say next?",ar:"هترد إزاي؟"},
+      options:[
+        {id:"a",quality:"partial",
+          label:{en:"Let me check the payment record now and see exactly what happened on our end.",ar:"خليني أشوف سجل الدفعة دلوقتي وأشوف بالظبط إيه اللي حصل من عندنا."},
+          consequence:{en:"Okay, please, because right now I have no idea what's going on.",ar:"تمام، بليز، لأني دلوقتي مش فاهم أي حاجة بتحصل."},
+          impact:{en:"Checking the record is the right move, but it skipped confirming what the customer just said first.",ar:"إنك تشوف السجل خطوة صح، بس فوّتت إنك تأكد على اللي العميل قاله الأول."},
+          consider:{en:"What would it sound like to confirm the detail before moving into checking it?",ar:"إيه اللي ممكن يأكد التفصيلة قبل ما تنتقل تشوفها؟"}},
+        {id:"b",quality:"escalating",
+          label:{en:"That's strange, payments usually go through without any issue on our side.",ar:"ده غريب، الدفعات عادةً بتعدي من غير أي مشكلة من عندنا."},
+          consequence:{en:"So now you're saying it's my fault?",ar:"يعني بقى بتقول ده غلطتي أنا؟"},
+          impact:{en:"Framing it as unusual, without checking first, sounded like it shifted blame onto the customer.",ar:"إنك تقول ده غريب، من غير ما تتأكد الأول، حس إنه بيحط الغلطة على العميل."},
+          consider:{en:"What would avoid assigning cause before you've actually looked into it?",ar:"إيه اللي ممكن يتجنب تحديد السبب قبل ما تكون فعلاً اتأكدت؟"}},
+        {id:"c",quality:"best",
+          label:{en:"Got it, a failed payment with no explanation. Let me check the record now and find out exactly what happened.",ar:"تمام، دفعة ماعدتش من غير أي توضيح. خليني أشوف السجل دلوقتي وأعرف بالظبط إيه اللي حصل."},
+          consequence:{en:"Thank you. That's all I wanted, someone to actually look.",ar:"شكرًا. ده كل اللي عايزه، حد فعلاً يشوف الموضوع."},
+          why:{en:"Confirming the detail before checking it showed the customer they'd actually been heard, not just processed.",ar:"إنك تأكد التفصيلة قبل ما تشوفها وضّح للعميل إنه فعلاً اتسمع، مش بس اتعامل معاه كإجراء."}}
+      ]
+    }
+  ]
+},
+{
+  id:"s3", theme:{en:"De-escalate with HEARD",ar:"هدّئ الموقف باستخدام HEARD"},
+  objective:{en:"Apply HEARD to move a difficult, action-seeking call forward.",ar:"طبّق HEARD عشان تكمّل مكالمة صعبة بيتطلب فيها العميل حل."},
+  transcript:[
+    {speaker:"customer", en:"This is the third time I've called about this. I need someone to actually fix it today.", ar:"دي المرة التالتة اللي بكلم فيها بخصوص الموضوع ده. محتاج حد يحل المشكلة فعلاً النهاردة."}
+  ],
+  nodes:[
+    {
+      id:"s3H", type:"mcq", mode:"analysis", heardStep:0,
+      prompt:{en:"What is the customer actually asking for, beneath the frustration?",ar:"إيه اللي العميل عايزه فعلاً، تحت الإحباط ده؟"},
+      options:[
+        {id:"a",quality:"partial",label:{en:"An apology that acknowledges how long this has taken to sort out so far.",ar:"اعتذار يعترف بطول الوقت اللي أخده حل الموضوع لحد دلوقتي."},consequence:{en:"Part of what's needed, but not quite the core of the request.",ar:"جزء من المطلوب، بس مش جوهر الطلب."}},
+        {id:"b",quality:"best",label:{en:"A real resolution today, not another explanation of where things stand in the process.",ar:"حل فعلي النهاردة، مش شرح تاني لموقف الطلب في الإجراء."},consequence:{en:"That's the actual ask underneath the frustration.",ar:"ده الطلب الحقيقي اللي تحت الإحباط."}},
+        {id:"c",quality:"partial",label:{en:"Confirmation that this specific call has actually been logged properly this time.",ar:"تأكيد إن المكالمة دي بالتحديد اتسجلت صح المرة دي."},consequence:{en:"Useful reassurance, but not the main thing being asked for right now.",ar:"طمأنة مفيدة، بس مش الحاجة الأساسية المطلوبة دلوقتي."}}
+      ]
+    },
+    {
+      id:"s3E", type:"mcq", heardStep:1,
+      prompt:{en:"What would you say next?",ar:"هترد إزاي؟"},
+      options:[
+        {id:"a",quality:"partial",
+          label:{en:"I understand, these things can take longer than anyone would like sometimes.",ar:"فاهم، الأمور زي دي ممكن تاخد وقت أطول من اللي أي حد يتمناه أحيانًا."},
+          consequence:{en:"That's not really what I want to hear right now, to be honest.",ar:"ده مش فعلاً اللي عايز أسمعه دلوقتي، بصراحة."},
+          impact:{en:"The empathy was genuine but generic, it didn't name this specific situation.",ar:"التعاطف كان صادق بس عام، ماسماش الموقف ده بالتحديد."},
+          consider:{en:"What would name this specific frustration, calling three times without a fix?",ar:"إيه اللي ممكن يسمّي الإحباط ده بالتحديد، الاتصال ثلاث مرات من غير حل؟"}},
+        {id:"b",quality:"escalating",
+          label:{en:"I see, let me pull up your account and take a look at what's going on.",ar:"تمام، خليني أفتح حساب حضرتك وأشوف إيه اللي بيحصل."},
+          consequence:{en:"Before you do that, can you understand how frustrating this actually is for me?",ar:"قبل ما تعمل كده، ممكن تفهم ده مزعج لي قد إيه فعلاً؟"},
+          impact:{en:"Moving straight into process, however efficient, skipped the emotion entirely.",ar:"الانتقال على طول للإجراء، مهما كان فعّال، تجاهل المشاعر تمامًا."},
+          consider:{en:"What would acknowledge the emotion before moving into the account?",ar:"إيه اللي ممكن يعترف بالمشاعر قبل ما تنتقل للحساب؟"}},
+        {id:"c",quality:"best",
+          label:{en:"I can hear how frustrating it is to raise this a third time without it being fixed.",ar:"متفهم قد إيه ده مزعج إنك تكلم بخصوصه للمرة التالتة من غير ما يتحل."},
+          consequence:{en:"Yes, exactly. I just want it done.",ar:"أيوه بالظبط. أنا بس عايزه يتحل."},
+          why:{en:"Naming the specific experience, three calls with no fix, is what made the customer feel understood.",ar:"إنك تسمّي التجربة بالتحديد، تلات مكالمات من غير حل، هو اللي خلى العميل يحس إنه مفهوم."}}
+      ]
+    },
+    {
+      id:"s3A", type:"mcq", heardStep:2,
+      prompt:{en:"What would you say next?",ar:"هترد إزاي؟"},
+      options:[
+        {id:"a",quality:"escalating",
+          label:{en:"I'm personally sorry, this whole situation is entirely on me to fix.",ar:"أنا شخصيًا آسف، الموضوع كله ده مسؤوليتي أنا بالكامل عشان أحله."},
+          consequence:{en:"That's not really the point, I just need it fixed properly.",ar:"مش ده أصلاً المهم، أنا بس عايزه يتحل صح."},
+          impact:{en:"Taking on personal blame for something outside your direct control shifted focus away from the fix.",ar:"إنك تحمّل نفسك غلطة مش تحت تحكمك المباشر حوّل التركيز بعيد عن الحل."},
+          consider:{en:"What's an apology you can genuinely stand behind without overclaiming responsibility?",ar:"إيه الاعتذار اللي فعلاً تقدر تقف وراه من غير ما تبالغ في المسؤولية؟"}},
+        {id:"b",quality:"partial",
+          label:{en:"Sorry about that. Let's move on and check the details of the account together.",ar:"آسف على كده. يلا نكمّل نتأكد من تفاصيل الحساب مع بعض."},
+          consequence:{en:"Okay, but I've heard sorry before, I need this actually handled properly.",ar:"تمام، بس أنا سمعت آسف قبل كده، عايز الموضوع يتحل فعلاً صح."},
+          impact:{en:"The apology felt quick and somewhat disconnected from what happens next.",ar:"الاعتذار حس إنه سريع ومنفصل شوية عن اللي هيحصل بعد كده."},
+          consider:{en:"How could the apology connect more directly to the next concrete step?",ar:"إزاي ممكن الاعتذار يترتبط أكتر بالخطوة الجاية الملموسة؟"}},
+        {id:"c",quality:"best",
+          label:{en:"I'm sorry this hasn't been resolved after multiple calls, that's not the experience we want for you.",ar:"آسف إن الموضوع ده لسه ماتحلش بعد أكتر من مكالمة، ده مش اللي عايزينه يحصل لحضرتك."},
+          consequence:{en:"Thank you. So what happens now?",ar:"شكرًا. طيب هيحصل إيه دلوقتي؟"},
+          why:{en:"The apology was genuine and proportional, and it opened the door to the next step without overclaiming something unknown.",ar:"الاعتذار كان صادق ومناسب، وده فتح الباب للخطوة الجاية من غير ما تبالغ في حاجة مش متأكد منها."}}
+      ]
+    },
+    {
+      id:"s3R", type:"mcq", heardStep:3,
+      prompt:{en:"What would you say next?",ar:"هترد إزاي؟"},
+      options:[
+        {id:"a",quality:"escalating",
+          label:{en:"I'll make sure this gets completely fixed today, no matter what it takes.",ar:"هتأكد إن ده يتحل بالكامل النهاردة، مهما كان محتاج."},
+          consequence:{en:"That's exactly what I was told the last two times, word for word.",ar:"ده بالظبط اللي اتقالي في المرتين اللي فاتوا، كلمة كلمة."},
+          impact:{en:"A promise you can't fully guarantee risks repeating the same broken trust pattern.",ar:"وعد مش متأكد إنك هتقدر تحققه ممكن يكرر نفس نمط كسر الثقة."},
+          consider:{en:"What can you commit to that you can actually stand behind right now?",ar:"إيه اللي تقدر تلتزم بيه وتقدر فعلاً توفيه دلوقتي؟"}},
+        {id:"b",quality:"partial",
+          label:{en:"I'll escalate this to the right team and note the full history for them.",ar:"هصعّد الموضوع للفريق المختص وهسجل التاريخ الكامل ليهم."},
+          consequence:{en:"Escalated again? That's what happened the last time too, apparently.",ar:"اتصعّد تاني؟ ده اللي حصل المرة اللي فاتت كمان، على ما يبدو."},
+          impact:{en:"The response repeated a pattern the customer has already experienced as ineffective before.",ar:"الرد كرر نمط اتعرض له العميل قبل كده وحس إنه مش فعّال."},
+          consider:{en:"What's a more concrete, visible next step alongside the escalation?",ar:"إيه خطوة جاية أوضح وأكتر ملموسة مع التصعيد؟"}},
+        {id:"c",quality:"best",
+          label:{en:"Here's what I can confirm right now, and here's the concrete next step after that.",ar:"ده اللي أقدر أأكده دلوقتي، ودي الخطوة الجاية الملموسة بعد كده."},
+          consequence:{en:"Okay. That actually sounds like something real.",ar:"تمام. ده فعلاً بيبان كإنه حاجة حقيقية."},
+          why:{en:"Offering something specific and honest, instead of an unsupported promise, rebuilt a measure of credibility.",ar:"تقديم حاجة محددة وصادقة، بدل وعد مش مضمون، رجّع شوية من المصداقية."}}
+      ]
+    },
+    {
+      id:"s3D", type:"mcq", heardStep:4,
+      prompt:{en:"What would you say next?",ar:"هترد إزاي؟"},
+      options:[
+        {id:"a",quality:"partial",
+          label:{en:"It's most likely a system delay based on what usually causes this kind of issue.",ar:"غالبًا ده تأخير في النظام بناءً على اللي عادةً بيسبب المشكلة دي."},
+          consequence:{en:"Probably? I'd really like to actually know for sure this time.",ar:"غالبًا؟ حابب أعرف بجد ومتأكد المرة دي."},
+          impact:{en:"An informed guess, even a reasonable one, doesn't give the customer full confidence.",ar:"تخمين مبني على خبرة، حتى لو معقول، مابيدّيش العميل ثقة كاملة."},
+          consider:{en:"How could you verify the actual cause instead of estimating it?",ar:"إزاي ممكن تتأكد من السبب الفعلي بدل ما تقدره؟"}},
+        {id:"b",quality:"escalating",
+          label:{en:"It's probably the same root issue as the last two calls you made.",ar:"غالبًا نفس المشكلة الأساسية بتاعة آخر مكالمتين عملتهم."},
+          consequence:{en:"You don't actually know that for certain, do you?",ar:"حضرتك مش متأكد من ده فعلاً، صح؟"},
+          impact:{en:"Assuming the cause without checking risks addressing the wrong problem entirely.",ar:"الافتراض من غير تأكيد ممكن يخلي الحل يعالج مشكلة غلط تمامًا."},
+          consider:{en:"What would confirm the actual cause instead of assuming continuity with past calls?",ar:"إيه اللي ممكن يتأكد من السبب الحقيقي بدل افتراض إنه استمرار للمكالمات اللي فاتت؟"}},
+        {id:"c",quality:"best",
+          label:{en:"Let me check exactly what happened on the previous calls, so we're addressing the real issue.",ar:"خليني أتأكد بالظبط إيه اللي حصل في المكالمات اللي فاتت، عشان نعالج المشكلة الحقيقية."},
+          consequence:{en:"Okay, that would actually help a lot.",ar:"تمام، ده فعلاً هيفيد جدًا."},
+          why:{en:"Diagnosing the actual cause, instead of estimating or assuming, is what lets the fix hold this time.",ar:"إنك تشخّص السبب الحقيقي، بدل ما تقدّر أو تفترض، هو اللي بيخلي الحل يثبت المرة دي."}}
+      ]
+    },
+    {
+      id:"s3confirm", type:"mcq", mode:"analysis",
+      contextLine:{en:"Alright. So what exactly happens after we hang up?", ar:"تمام. طيب هيحصل إيه بالظبط بعد ما نقفل؟"},
+      prompt:{en:"What's the most useful way to close this part of the call?",ar:"إيه أفضل طريقة تقفل بيها الجزء ده من المكالمة؟"},
+      options:[
+        {id:"a",quality:"best",
+          label:{en:"Confirm the exact fix being applied, who owns it, and when the customer will hear back.",ar:"أكّد الحل بالظبط اللي هيتطبق، مين المسؤول عنه، وإمتى العميل هيسمع رد."},
+          consequence:{en:"That's the version that actually gives the customer something to hold onto.",ar:"دي النسخة اللي فعلاً بتدّي العميل حاجة يمسك بيها."}},
+        {id:"b",quality:"partial",
+          label:{en:"Confirm that the case has been fully documented with all the relevant details attached.",ar:"أكّد إن الحالة اتوثقت بالكامل مع كل التفاصيل المهمة مرفقة."},
+          consequence:{en:"Documentation reassures a little, but it isn't the same as a concrete next step.",ar:"التوثيق بيطمّن شوية، بس مش نفس الخطوة الجاية الملموسة."}},
+        {id:"c",quality:"partial",
+          label:{en:"Confirm that the customer is welcome to call back at any time if anything changes.",ar:"أكّد إن العميل يقدر يتصل تاني في أي وقت لو أي حاجة اتغيرت."},
+          consequence:{en:"That's polite, but it puts the burden of following up back on the customer.",ar:"ده مؤدب، بس بيحط عبء المتابعة تاني على العميل."}}
+      ]
+    }
+  ]
+},
+{
+  id:"s4", theme:{en:"Rebuild the Relationship",ar:"استرجاع الثقة"},
+  objective:{en:"Combine escalation recognition, STOP and HEARD to rebuild trust from a skeptical starting point.",ar:"ادمج التعرف على التصاعد و STOP و HEARD عشان تسترجع الثقة من نقطة بداية متشككة."},
+  transcript:[
+    {speaker:"customer", en:"I've heard all of this before. Why should I believe anything will be different this time?", ar:"أنا سمعت الكلام ده قبل كده. ليه أصدق إن حاجة هتختلف المرة دي؟"}
+  ],
+  nodes:[
+    {
+      id:"s4n1", type:"mcq", mode:"analysis",
+      prompt:{en:"What is the customer's current emotion?",ar:"إيه شعور العميل دلوقتي؟"},
+      options:[
+        {id:"a",quality:"partial",label:{en:"Anger about the situation dragging on for as long as it has.",ar:"غضب من إن الموقف فضل مستمر للمدة دي كلها."},consequence:{en:"Anger is present, but it's not quite the whole picture here.",ar:"الغضب موجود، بس مش الصورة كاملة هنا."}},
+        {id:"b",quality:"best",label:{en:"Skepticism, they don't believe this particular call will actually go any differently.",ar:"شك، مش مصدق إن المكالمة دي بالتحديد هتختلف فعلاً."},consequence:{en:"That's the core of it, and it needs a different response than anger would.",ar:"ده جوهر الموضوع، وبيحتاج رد مختلف عن اللي الغضب محتاجه."}},
+        {id:"c",quality:"partial",label:{en:"Resignation, as if they've already decided nothing productive will come from this call.",ar:"استسلام، كإنه فعلاً قرر إن مفيش حاجة مفيدة هتيجي من المكالمة دي."},consequence:{en:"Close, but skepticism still leaves room to be convinced, resignation wouldn't.",ar:"قريب، بس الشك لسه بيسيب مجال للاقتناع، الاستسلام مكانش هيسيب."}}
+      ]
+    },
+    {
+      id:"s4n2", type:"mcq", mode:"analysis",
+      prompt:{en:"What's the trust issue underneath the words?",ar:"إيه مشكلة الثقة اللي تحت الكلام ده؟"},
+      options:[
+        {id:"a",quality:"best",label:{en:"Past promises on this same issue weren't actually followed through on.",ar:"وعود قبل كده على نفس الموضوع ماتحققتش فعلاً."},consequence:{en:"That's the real thread running through everything they've said.",ar:"ده الخيط الحقيقي في كل اللي قاله."}},
+        {id:"b",quality:"partial",label:{en:"They're simply impatient for a resolution after waiting this long already.",ar:"هو بس مستعجل على الحل بعد ما استنى المدة دي."},consequence:{en:"There's more history behind this than plain impatience alone.",ar:"فيه تاريخ أكبر من مجرد الاستعجال لوحده."}},
+        {id:"c",quality:"partial",label:{en:"They don't fully understand why this particular process takes as long as it does.",ar:"هو مش فاهم بالكامل ليه الإجراء ده بالتحديد بياخد الوقت ده."},consequence:{en:"They likely understand the process well enough, that's not really the gap here.",ar:"غالبًا هو فاهم الإجراء كويس، دي مش الفجوة هنا."}}
+      ]
+    },
+    {
+      id:"s4n3", type:"mcq", mode:"analysis",
+      prompt:{en:"What reaction are you most at risk of having here?",ar:"إيه رد الفعل اللي حضرتك أكتر عرضة له هنا؟"},
+      options:[
+        {id:"a",quality:"escalating",label:{en:"Over-promising in order to reassure them as quickly as possible.",ar:"إنك توعد أكتر من اللازم عشان تطمنه بأسرع وقت ممكن."},consequence:{en:"That instinct, acted on, would repeat the exact pattern that broke trust originally.",ar:"الإحساس ده، لو اتصرفت بناءً عليه، هيكرر بالظبط النمط اللي كسر الثقة أصلًا."}},
+        {id:"b",quality:"partial",label:{en:"Becoming defensive about decisions made on previous calls that weren't yours.",ar:"إنك تبقى دفاعي عن قرارات اتاخدت في مكالمات فاتت ماكنتش بتاعتك."},consequence:{en:"A real risk, and one worth watching for right alongside the first.",ar:"خطر حقيقي، ويستاهل إنك تنتبهله جنب الأول."}},
+        {id:"c",quality:"best",label:{en:"Recognizing the urge to promise more than you can deliver, without acting on it.",ar:"إنك تلاحظ رغبتك في الوعد بأكتر مما تقدر توفيه، من غير ما تتصرف بناءً عليها."},consequence:{en:"Naming this in advance is exactly what keeps the next response honest.",ar:"إنك تسمّي ده مقدمًا هو بالظبط اللي بيخلي ردك الجاي صادق."}}
+      ]
+    },
+    { id:"s4stop", type:"stop" },
+    {
+      id:"s4n4", type:"mcq",
+      prompt:{en:"What would you say next?",ar:"هترد إزاي؟"},
+      options:[
+        {id:"a",quality:"partial",
+          label:{en:"I understand why you're frustrated. Let me review the situation and make sure you leave this call knowing the next step.",ar:"فاهم ليه حضرتك محبط. خليني أراجع الموقف وأتأكد إنك تقفل المكالمة عارف الخطوة الجاية."},
+          consequence:{en:"Alright, but that's basically what I was told last time too.",ar:"تمام، بس ده أساسًا اللي اتقالي المرة اللي فاتت كمان."},
+          impact:{en:"This acknowledged frustration and offered a next step, but didn't address why trust itself was broken.",ar:"ده اعترف بالإحباط وعرض خطوة جاية، بس ماعالجش ليه الثقة نفسها اتكسرت."},
+          consider:{en:"What would name the history of broken promises directly, not just the current frustration?",ar:"إيه اللي ممكن يسمّي تاريخ الوعود اللي ماتحققتش بشكل مباشر، مش بس الإحباط الحالي؟"}},
+        {id:"b",quality:"escalating",
+          label:{en:"I can guarantee this will be handled properly and differently this time around.",ar:"أقدر أضمنلك إن الأمور هتتحل صح وهتختلف المرة دي."},
+          consequence:{en:"That's exactly what I was told before. Word for word, almost.",ar:"ده بالظبط اللي اتقالي قبل كده. كلمة كلمة تقريبًا."},
+          impact:{en:"An unsupported guarantee, however well-intentioned, repeats the exact pattern that damaged trust.",ar:"ضمان مش مضمون، مهما كانت النية طيبة، بيكرر بالظبط النمط اللي كسر الثقة."},
+          consider:{en:"What can you offer that's honest and still genuinely reassuring?",ar:"إيه اللي تقدر تقدمه يكون صادق وفي نفس الوقت يطمّن فعلاً؟"}},
+        {id:"c",quality:"best",
+          label:{en:"I understand why that's difficult to trust after the previous experience. Let me explain what I can do now and how you can follow up.",ar:"متفهم ليه صعب تصدق ده بعد التجربة اللي فاتت. خليني أوضح اللي أقدر أعمله دلوقتي وإزاي تقدر تتابع."},
+          consequence:{en:"Okay. At least that's something I can actually check on myself.",ar:"تمام. على الأقل ده حاجة أقدر أتابعها بنفسي."},
+          why:{en:"Naming the history honestly, then offering something specific and checkable by the customer, is what starts rebuilding credibility.",ar:"إنك تسمّي التاريخ بصراحة، وبعدين تقدم حاجة محددة العميل يقدر يتابعها بنفسه، هو اللي بيبدأ يرجّع المصداقية."}}
+      ]
+    },
+    {
+      id:"s4n5", type:"mcq", mode:"analysis",
+      prompt:{en:"What would rebuild this customer's trust most, going forward from here?",ar:"إيه اللي هيرجّع ثقة العميل ده أكتر، بداية من هنا؟"},
+      options:[
+        {id:"a",quality:"best",
+          label:{en:"A specific commitment the customer can verify themselves, rather than another reassurance to take on faith.",ar:"التزام محدد العميل يقدر يتأكد منه بنفسه، بدل طمأنة تانية لازم ياخدها على الثقة بس."},
+          consequence:{en:"That's the shift that actually matters after repeated letdowns.",ar:"ده التحول اللي فعلاً مهم بعد خيبات الأمل المتكررة."}},
+        {id:"b",quality:"partial",
+          label:{en:"A warmer, more personal tone that shows the agent genuinely cares about the outcome.",ar:"نبرة أكتر دفء وشخصية توضح إن الموظف فعلاً مهتم بالنتيجة."},
+          consequence:{en:"Warmth helps the conversation feel better, but it doesn't verify anything on its own.",ar:"الدفء بيخلي المكالمة تحس أحسن، بس مش بيأكد حاجة لوحده."}},
+        {id:"c",quality:"partial",
+          label:{en:"A faster promised timeline than the one given on the previous two calls.",ar:"توقيت موعود أسرع من اللي اتقال في آخر مكالمتين."},
+          consequence:{en:"Speed sounds good, but an unverifiable faster promise is still just another promise.",ar:"السرعة بتبان كويسة، بس وعد أسرع مش ممكن يتأكد لسه مجرد وعد تاني."}}
+      ]
+    },
+    { id:"s4open", type:"open" }
+  ]
+}
+];
+
+/* =========================================================
+   PRACTICE POOL
+   Used only when a fast learner reaches the end before the
+   30-minute floor. Selection tracks usedPracticeScenarioIds
+   so nothing repeats until every scenario has been used once;
+   see pickNextPracticeId() / the review-fallback logic below.
+   ========================================================= */
+const PRACTICE = [
+  {id:"p1",
+   customer:{en:"I've explained this three times now on this call alone.",ar:"شرحت الموضوع ده تلات مرات في المكالمة دي بس."},
+   prompt:{en:"What would you say next?",ar:"هترد إزاي؟"},
+   options:[
+     {id:"a",quality:"partial",label:{en:"Let me read back what I have so far, so we make sure nothing's missing here.",ar:"خليني أقرا اللي عندي لحد دلوقتي، عشان نتأكد مفيش حاجة ناقصة."},consequence:{en:"Okay, I suppose that's a start at least.",ar:"تمام، أظن ده على الأقل بداية."},impact:{en:"Reading back is useful, but doing it without first naming the repetition missed the frustration itself.",ar:"إنك تقرا اللي عندك مفيد، بس من غير ما تسمي التكرار الأول فوّت الإحباط نفسه."},consider:{en:"What could you say first, before reading the details back?",ar:"إيه ممكن تقوله الأول، قبل ما تقرا التفاصيل؟"}},
+     {id:"b",quality:"best",label:{en:"I know you've gone through this three times already, so let me read back what I have to confirm it's right.",ar:"عارف إنك شرحت الموضوع تلات مرات بالفعل، فخليني أقرا اللي عندي عشان أتأكد إنه صح."},consequence:{en:"Okay, yes, that's right. Finally, someone checking properly.",ar:"تمام، أيوه، ده صح. أخيرًا، حد بيتأكد صح."},why:{en:"Naming the repetition before reading back showed the customer they were heard, not just processed.",ar:"إنك تسمي التكرار قبل ما تقرا اللي عندك وضّح للعميل إنه اتسمع، مش بس اتعامل معاه."}},
+     {id:"c",quality:"escalating",label:{en:"Sorry, can you go over the main point one more time so I have it exactly right?",ar:"آسف، ممكن تعيد النقطة الأساسية مرة كمان عشان أضبطها صح؟"},consequence:{en:"Again? Seriously, this is the fourth time now.",ar:"تاني؟ بجد كده، دي المرة الرابعة دلوقتي."},impact:{en:"Asking to repeat again, even politely, added to the exact frustration the customer just named.",ar:"إنك تطلب تكرار تاني، حتى لو بأدب، زوّد بالظبط الإحباط اللي العميل قاله."},consider:{en:"What could you check on your own before asking the customer to repeat anything?",ar:"إيه ممكن تتأكد منه من عندك قبل ما تطلب من العميل يكرر أي حاجة؟"}}
+   ]
+  },
+  {id:"p2",
+   customer:{en:"I don't think you're actually hearing what I'm saying here.",ar:"مش حاسس إن حضرتك فعلاً بتسمعني في اللي بقوله."},
+   prompt:{en:"What would you say next?",ar:"هترد إزاي؟"},
+   options:[
+     {id:"a",quality:"partial",label:{en:"I am listening carefully, I promise you that much right now.",ar:"أنا بسمعك بتركيز، أعدك بكده على الأقل دلوقتي."},consequence:{en:"Okay, if you say so, I suppose.",ar:"تمام، طالما بتقول كده، أظن."},impact:{en:"Asserting it without any specific detail didn't fully land as proof.",ar:"إنك تأكد الكلام من غير أي تفصيلة محددة ماوصلش كإثبات كامل."},consider:{en:"What specific detail could demonstrate it rather than just state it?",ar:"إيه التفصيلة المحددة اللي ممكن تثبت الكلام مش بس تقوله؟"}},
+     {id:"b",quality:"best",label:{en:"Let me make sure I've understood you correctly, the delay started last Tuesday, is that right?",ar:"خليني أتأكد إني فاهم صح، التأخير بدأ يوم التلات اللي فات، صح كده؟"},consequence:{en:"Yes, exactly. Okay, good, that's what I meant.",ar:"أيوه، بالظبط. تمام، كويس، ده اللي كنت أقصده."},why:{en:"Reflecting back a specific detail proved listening in a way a general promise never could.",ar:"إنك ترجّع تفصيلة محددة أثبت السمع بشكل ماكنش ممكن الوعد العام يوصله."}},
+     {id:"c",quality:"escalating",label:{en:"I can only work with the details you've given me on this call so far.",ar:"أنا بس أقدر أشتغل على التفاصيل اللي حضرتك دّيهالي في المكالمة دي لحد دلوقتي."},consequence:{en:"So this is somehow my fault for not explaining it enough?",ar:"يعني بقى ده غلطتي أنا لأني ماشرحتش كفاية؟"},impact:{en:"The response, though technically accurate, sounded like it shifted responsibility onto the customer.",ar:"الرد، حتى لو دقيق تقنيًا، حس إنه بيحط المسؤولية على العميل."},consider:{en:"What would keep the focus on solving it together rather than on who explained what?",ar:"إيه اللي ممكن يخلي التركيز على حل الموضوع مع بعض بدل مين شرح إيه؟"}}
+   ]
+  },
+  {id:"p3",
+   customer:{en:"The page has been loading for five minutes now, this is ridiculous.",ar:"الصفحة بقالها بتحمّل خمس دقايق، ده كلام مش معقول."},
+   prompt:{en:"What would you say next?",ar:"هترد إزاي؟"},
+   options:[
+     {id:"a",quality:"partial",label:{en:"Sorry about that. These delays do happen from time to time, unfortunately.",ar:"آسف على كده. التأخيرات دي بتحصل من وقت للتاني، للأسف."},consequence:{en:"That's not really reassuring, to be honest with you.",ar:"ده مش حاجة مطمنة فعلاً، بصراحة معاك."},impact:{en:"Normalizing the delay, even with an apology attached, felt like it stopped short of action.",ar:"إنك تعتبر التأخير حاجة عادية، حتى مع اعتذار، حس إنه وقف قبل أي تحرك."},consider:{en:"What could you actually do about it right now, in this moment?",ar:"إيه ممكن تعمله فعلاً دلوقتي، في اللحظة دي؟"}},
+     {id:"b",quality:"best",label:{en:"Let me check what's happening on our side right now, please stay on the line with me.",ar:"خليني أتأكد إيه اللي بيحصل من عندنا دلوقتي، من فضلك افضل معايا على الخط."},consequence:{en:"Okay, thank you, at least for actually checking on it.",ar:"تمام، شكرًا، على الأقل إنك فعلاً بتتأكد."},why:{en:"Taking visible, immediate action reassured the customer more than an apology on its own could.",ar:"إنك تتحرك بشكل واضح وفوري طمّن العميل أكتر مما اعتذار لوحده كان هيقدر."}},
+     {id:"c",quality:"escalating",label:{en:"That's likely something on your end, maybe your connection at the moment.",ar:"ده غالبًا حاجة من عندك، ممكن يكون الاتصال بتاعك دلوقتي."},consequence:{en:"So now it's my internet's fault? Unbelievable, honestly.",ar:"يعني بقى ده مشكلة النت بتاعي؟ حاجة مش معقولة، بجد."},impact:{en:"Suggesting the cause before checking anything increased frustration rather than resolving it.",ar:"اقتراح السبب قبل ما تتأكد من أي حاجة زوّد الإحباط بدل ما يحله."},consider:{en:"What would you check first before suggesting the cause is on the customer's end?",ar:"إيه ممكن تتأكد منه الأول قبل ما تقول إن السبب من عند العميل؟"}}
+   ]
+  },
+  {id:"p4",
+   customer:{en:"Okay, but is anything actually going to happen after this call, or should I not bother?",ar:"طيب، بس فعلاً هيحصل حاجة بعد المكالمة دي، ولا معنديش داعي أشيل هم؟"},
+   prompt:{en:"What would you say next?",ar:"هترد إزاي؟"},
+   options:[
+     {id:"a",quality:"partial",label:{en:"Yes, it will be handled properly, please don't worry about it anymore.",ar:"أيوه، هيتحل صح، من فضلك متقلقش بخصوصه تاني."},consequence:{en:"That's what I keep hearing every single time, though.",ar:"ده اللي فاضل أسمعه كل مرة، برضو."},impact:{en:"A reassurance without any specific detail didn't rebuild much confidence on its own.",ar:"طمأنة من غير أي تفصيلة محددة ماساعدتش ترجّع ثقة كبيرة لوحدها."},consider:{en:"What detail could make this particular reassurance feel more concrete?",ar:"إيه التفصيلة اللي ممكن تخلي الطمأنة دي بالتحديد حاسس إنها ملموسة؟"}},
+     {id:"b",quality:"best",label:{en:"Here's exactly what happens next, and here's how you'll know that it's actually moving.",ar:"ده بالظبط اللي هيحصل بعد كده، وده إزاي هتعرف إنه فعلاً بيتحرك."},consequence:{en:"Alright, that's actually clear. Thank you for that.",ar:"تمام، ده فعلاً واضح. شكرًا على كده."},why:{en:"Giving a visible, checkable next step answered the real question sitting underneath the words.",ar:"إنك تدّي خطوة جاية واضحة وممكن يتابعها رد على السؤال الحقيقي تحت الكلام."}},
+     {id:"c",quality:"escalating",label:{en:"I've done everything I personally can from my side, it's out of my hands now.",ar:"أنا عملت كل اللي أقدر عليه من ناحيتي، دلوقتي مش في إيدي."},consequence:{en:"So nobody's actually responsible for this at all, then.",ar:"يعني بقى مفيش حد فعلاً مسؤول عن ده خالص."},impact:{en:"The response, though honest, sounded like it closed the door rather than pointing forward.",ar:"الرد، حتى لو صادق، حس إنه بيقفل الباب مش بيفتح طريق قدام."},consider:{en:"How could you point to what happens next, even if it's outside your direct control?",ar:"إزاي ممكن تشاور على اللي هيحصل بعد كده، حتى لو مش تحت تحكمك المباشر؟"}}
+   ]
+  },
+  {id:"p5",
+   customer:{en:"Can you at least tell me if this is even the right department for my issue?",ar:"ممكن على الأقل تقولّي لو ده حتى القسم الصح لمشكلتي؟"},
+   prompt:{en:"What would you say next?",ar:"هترد إزاي؟"},
+   options:[
+     {id:"a",quality:"escalating",label:{en:"You'll need to check with the main line first before I can confirm anything.",ar:"محتاج تتأكد مع الخط الرئيسي الأول قبل ما أقدر أأكد أي حاجة."},consequence:{en:"So I have to go through this whole thing again from the start?",ar:"يعني لازم أعدي الموضوع كله ده من الأول تاني؟"},impact:{en:"Redirecting before confirming anything felt like it added an extra step rather than removing one.",ar:"إنك توجّه العميل قبل ما تأكد أي حاجة حس إنه بيضيف خطوة زيادة بدل ما يشيلها."},consider:{en:"What could you confirm yourself before suggesting the customer go elsewhere?",ar:"إيه ممكن تتأكد منه بنفسك قبل ما تقترح إن العميل يروح لمكان تاني؟"}},
+     {id:"b",quality:"best",label:{en:"Let me check that for you now, and either confirm it here or point you to the right place directly.",ar:"خليني أتأكد من كده دلوقتي، وإما أأكدلك هنا أو أوجهك للمكان الصح على طول."},consequence:{en:"Okay, thank you, that actually saves me some time.",ar:"تمام، شكرًا، ده فعلاً هيوفر عليّ وقت."},why:{en:"Taking ownership of the check, instead of redirecting first, respected the time the customer had already spent.",ar:"إنك تاخد مسؤولية التأكد، بدل ما توجّه الأول، احترم الوقت اللي العميل صرفه بالفعل."}},
+     {id:"c",quality:"partial",label:{en:"This department usually handles issues like this one, so you're probably in the right place.",ar:"القسم ده عادةً بيتعامل مع مشاكل زي دي، فحضرتك غالبًا في المكان الصح."},consequence:{en:"Probably? I was hoping for something more definite than that.",ar:"غالبًا؟ كنت متمني حاجة أكتر تأكيد من كده."},impact:{en:"A likely answer is reassuring in tone, but it left the actual question unconfirmed.",ar:"إجابة غالبة مطمنة في النبرة، بس سابت السؤال الفعلي من غير تأكيد."},consider:{en:"What would give a definite answer instead of a probable one?",ar:"إيه اللي ممكن يدّي إجابة مؤكدة بدل غالبة؟"}}
+   ]
+  },
+  {id:"p6",
+   customer:{en:"Nobody called me back yesterday like I was told they would.",ar:"محدش كلمني إمبارح زي ما اتقالّي إنهم هيعملوا."},
+   prompt:{en:"What would you say next?",ar:"هترد إزاي؟"},
+   options:[
+     {id:"a",quality:"partial",label:{en:"I'm sorry about that, sometimes callbacks do get missed on busy days.",ar:"آسف على كده، أحيانًا مكالمات الرد بترجع تتفوت في الأيام المزدحمة."},consequence:{en:"That's not really an excuse I want to hear right now.",ar:"ده مش عذر فعلاً عايز أسمعه دلوقتي."},impact:{en:"The explanation, even honest, sounded like it justified the miss rather than owning it.",ar:"التفسير، حتى لو صادق، حس إنه بيبرر التفويت بدل ما ياخد مسؤوليته."},consider:{en:"What would sound like ownership rather than an explanation for why it happened?",ar:"إيه اللي ممكن يحس كإنه مسؤولية بدل تفسير ليه حصل؟"}},
+     {id:"b",quality:"best",label:{en:"I'm sorry that callback didn't happen. Let me make sure this one goes through properly today.",ar:"آسف إن مكالمة الرد دي ماحصلتش. خليني أتأكد إن دي هتتم صح النهاردة."},consequence:{en:"Okay, thank you, I appreciate you actually saying that.",ar:"تمام، شكرًا، أقدّر إنك فعلاً قلت كده."},why:{en:"A direct apology paired with ownership of today's call rebuilt more confidence than an explanation could.",ar:"اعتذار مباشر مع تحمّل مسؤولية مكالمة النهاردة رجّع ثقة أكتر مما تفسير كان هيقدر."}},
+     {id:"c",quality:"escalating",label:{en:"That's odd, our system shows a callback attempt was actually made yesterday.",ar:"ده غريب، النظام عندنا بيوضح إن فيه محاولة رد اتعملت إمبارح فعلاً."},consequence:{en:"Are you saying I'm lying about not getting a call?",ar:"يعني بتقول إني بكدب في إني ماجاليش مكالمة؟"},impact:{en:"Leading with the system record, before acknowledging the customer's experience, sounded like doubt.",ar:"إنك تبدأ بسجل النظام، قبل ما تعترف بتجربة العميل، حس إنه شك فيه."},consider:{en:"What would acknowledge the customer's experience before referencing the system record?",ar:"إيه اللي ممكن يعترف بتجربة العميل قبل ما تشاور على سجل النظام؟"}}
+   ]
+  },
+  {id:"p7",
+   customer:{en:"I just need a simple yes or no, is this covered or not?",ar:"أنا بس محتاج آه أو لأ بسيطة، ده مشمول ولا لأ؟"},
+   prompt:{en:"What would you say next?",ar:"هترد إزاي؟"},
+   options:[
+     {id:"a",quality:"escalating",label:{en:"It depends on a few different factors that I'd need to walk you through first.",ar:"ده بيعتمد على كذا عامل مختلف محتاج أوضحهملك الأول."},consequence:{en:"I really just asked for a yes or no, though.",ar:"أنا فعلاً بس سألت آه أو لأ."},impact:{en:"Opening with complexity, before any answer at all, felt like avoiding the direct question.",ar:"إنك تبدأ بالتعقيد، من غير أي إجابة خالص، حس إنه تجنب للسؤال المباشر."},consider:{en:"What would give a direct answer first, even a conditional one, before the detail?",ar:"إيه اللي ممكن يدّي إجابة مباشرة الأول، حتى لو مشروطة، قبل التفاصيل؟"}},
+     {id:"b",quality:"best",label:{en:"Based on what you've described, yes it's covered, and here's the one condition that applies.",ar:"بناءً على اللي وصفته، أيوه ده مشمول، ودي الشرط الوحيد اللي بينطبق."},consequence:{en:"Okay good, that's clear, thank you for the direct answer.",ar:"تمام كويس، ده واضح، شكرًا على الإجابة المباشرة."},why:{en:"Leading with a direct answer, then the one relevant condition, respected exactly what was asked for.",ar:"إنك تبدأ بإجابة مباشرة، وبعدين الشرط الوحيد المهم، احترم بالظبط اللي اتطلب."}},
+     {id:"c",quality:"partial",label:{en:"Generally speaking, most cases like this one tend to be covered under the policy.",ar:"بشكل عام، أغلب الحالات زي دي بتكون مشمولة تحت السياسة."},consequence:{en:"Generally? I was really hoping for a straight answer here.",ar:"بشكل عام؟ كنت فعلاً متمني إجابة صريحة."},impact:{en:"A general answer is honest, but it didn't give the direct yes or no that was requested.",ar:"الإجابة العامة صادقة، بس ماديتش الآه أو اللأ المباشرة اللي اتطلبت."},consider:{en:"What would make the answer definite rather than general?",ar:"إيه اللي ممكن يخلي الإجابة مؤكدة بدل عامة؟"}}
+   ]
+  },
+  {id:"p8",
+   customer:{en:"I've been transferred twice already and had to repeat everything both times.",ar:"اتحولت مرتين قبل كده واضطريت أكرر كل حاجة المرتين."},
+   prompt:{en:"What would you say next?",ar:"هترد إزاي؟"},
+   options:[
+     {id:"a",quality:"partial",label:{en:"I'm sorry for that. Go ahead and walk me through it once more, please.",ar:"آسف على كده. اتفضل قولّي الموضوع مرة كمان، من فضلك."},consequence:{en:"Again? This is exactly what happened the last two times.",ar:"تاني؟ ده بالظبط اللي حصل في المرتين اللي فاتوا."},impact:{en:"The apology was genuine, but asking to repeat everything again continued the exact pattern.",ar:"الاعتذار كان صادق، بس طلب تكرار كل حاجة تاني كمّل بالظبط نفس النمط."},consider:{en:"What could you check in the notes before asking the customer to repeat anything?",ar:"إيه ممكن تتأكد منه في الملاحظات قبل ما تطلب من العميل يكرر أي حاجة؟"}},
+     {id:"b",quality:"best",label:{en:"I'm sorry for that. I can see some notes from the earlier calls, let me confirm them with you.",ar:"آسف على كده. شايف بعض الملاحظات من المكالمات اللي فاتت، خليني أتأكد منها معاك."},consequence:{en:"Oh, finally, someone who can actually see what I said before.",ar:"آه، أخيرًا، حد فعلاً شايف اللي قلته قبل كده."},why:{en:"Using the existing notes to confirm, rather than starting from zero, respected the effort already made.",ar:"إنك تستخدم الملاحظات الموجودة للتأكيد، بدل ما تبدأ من الصفر، احترم المجهود اللي اتعمل بالفعل."}},
+     {id:"c",quality:"escalating",label:{en:"Unfortunately I don't have access to notes from other departments on my end.",ar:"للأسف معنديش وصول لملاحظات من أقسام تانية من عندي."},consequence:{en:"So I have to start completely from scratch again, seriously?",ar:"يعني لازم أبدأ من الصفر تمامًا تاني، بجد؟"},impact:{en:"Leading with the limitation, before trying anything, sounded like giving up before starting.",ar:"إنك تبدأ بالقيد، قبل ما تجرب أي حاجة، حس إنه استسلام قبل ما تبدأ."},consider:{en:"What could you try before explaining what you don't have access to?",ar:"إيه ممكن تجربه قبل ما توضح إيه اللي معندكش وصول له؟"}}
+   ]
+  },
+  {id:"p9",
+   customer:{en:"I want to speak to a manager, this isn't being handled properly.",ar:"عايز أكلم مدير، الموضوع مش بيتحل صح."},
+   prompt:{en:"What would you say next?",ar:"هترد إزاي؟"},
+   options:[
+     {id:"a",quality:"escalating",label:{en:"A manager would likely tell you the same thing I'm telling you right now.",ar:"المدير غالبًا هيقولّك نفس اللي أنا بقولّه دلوقتي."},consequence:{en:"That's exactly why I want to speak to them directly, then.",ar:"ده بالظبط سبب إني عايز أكلمهم مباشرة، يبقى."},impact:{en:"Predicting what a manager would say, instead of engaging the request, sounded dismissive.",ar:"إنك تتوقع المدير هيقول إيه، بدل ما تتعامل مع الطلب، حس إنه تجاهل."},consider:{en:"What would take the request seriously while still trying to help directly first?",ar:"إيه اللي ممكن ياخد الطلب بجدية وفي نفس الوقت يحاول يساعد مباشرة الأول؟"}},
+     {id:"b",quality:"best",label:{en:"I understand. Let me see what I can resolve directly first, and I'll connect you with a manager either way.",ar:"فاهم. خليني أشوف أقدر أحل إيه مباشرة الأول، وهوصلك بمدير على أي حال."},consequence:{en:"Okay, fair enough, go ahead and try first then.",ar:"تمام، معقول، اتفضل جرب الأول يبقى."},why:{en:"Offering to try first, while still honoring the request for escalation, respected both the concern and the ask.",ar:"إنك تعرض تجرب الأول، مع احترام طلب التصعيد برضو، احترم القلق والطلب مع بعض."}},
+     {id:"c",quality:"partial",label:{en:"Of course, let me transfer you to a manager who can take it from here.",ar:"طبعًا، خليني أحولك لمدير يقدر يكمّل الموضوع من هنا."},consequence:{en:"Alright, fine, if that's actually faster then let's do that.",ar:"تمام، ماشي، لو ده فعلاً أسرع يبقى خلينا نعمل كده."},impact:{en:"Honoring the request immediately is respectful, but it skipped trying to help directly first.",ar:"إنك تحترم الطلب على طول محترم، بس فوّت محاولة المساعدة مباشرة الأول."},consider:{en:"What could you attempt yourself before transferring the call?",ar:"إيه ممكن تحاوله بنفسك قبل ما تحول المكالمة؟"}}
+   ]
+  },
+  {id:"p10",
+   customer:{en:"Every time I call, I get a different answer about the same issue.",ar:"كل مرة أتصل، بألاقي إجابة مختلفة عن نفس المشكلة."},
+   prompt:{en:"What would you say next?",ar:"هترد إزاي؟"},
+   options:[
+     {id:"a",quality:"partial",label:{en:"I can understand that's confusing. Let me give you my understanding of it now.",ar:"فاهم إن ده محيّر. خليني أديك فهمي أنا للموضوع دلوقتي."},consequence:{en:"But how do I know your answer is the right one this time?",ar:"بس إزاي أعرف إن إجابتك صح المرة دي؟"},impact:{en:"Offering another individual understanding, without addressing the inconsistency itself, risked becoming answer number four.",ar:"إنك تقدم فهم شخصي تاني، من غير ما تعالج التضارب نفسه، ممكن يبقى إجابة رقم أربعة."},consider:{en:"What would address the inconsistency itself, not just add one more answer?",ar:"إيه اللي ممكن يعالج التضارب نفسه، مش بس يضيف إجابة كمان؟"}},
+     {id:"b",quality:"best",label:{en:"That inconsistency is a fair concern. Let me check the official record now, so this answer is the one that sticks.",ar:"التضارب ده قلق معقول. خليني أتأكد من السجل الرسمي دلوقتي، عشان الإجابة دي تبقى اللي تثبت."},consequence:{en:"Okay, that actually sounds like the right approach this time.",ar:"تمام، ده فعلاً بيبان الأسلوب الصح المرة دي."},why:{en:"Naming the inconsistency itself, then anchoring to a verifiable source, addressed the actual problem rather than adding to it.",ar:"إنك تسمّي التضارب نفسه، وبعدين ترجع لمصدر موثوق، عالج المشكلة الحقيقية بدل ما يضيف ليها."}},
+     {id:"c",quality:"escalating",label:{en:"I can't speak to what other agents may have told you on previous calls.",ar:"مش أقدر أتكلم عن اللي موظفين تانيين ممكن يكونوا قالوه في مكالمات فاتت."},consequence:{en:"So this is just going to keep happening then, is that what you're saying?",ar:"يعني الموضوع ده هيفضل يحصل كده يبقى، ده اللي بتقوله؟"},impact:{en:"Distancing from previous answers, without offering a fix, left the inconsistency itself unaddressed.",ar:"إنك تبعد نفسك عن الإجابات اللي فاتت، من غير ما تعرض حل، سابت التضارب نفسه من غير معالجة."},consider:{en:"What could you offer to prevent this same pattern from happening again?",ar:"إيه ممكن تعرضه عشان تمنع نفس النمط ده من إنه يحصل تاني؟"}}
+   ]
+  },
+  {id:"p11",
+   customer:{en:"Honestly, I don't even know what I'm supposed to do next on my end.",ar:"بصراحة، مش عارف حتى إيه المفروض أعمله بعد كده من ناحيتي."},
+   prompt:{en:"What would you say next?",ar:"هترد إزاي؟"},
+   options:[
+     {id:"a",quality:"escalating",label:{en:"There's actually nothing you need to do, everything is being handled on our end.",ar:"مفيش حاجة فعلاً محتاج تعملها، كل حاجة بتتحل من عندنا."},consequence:{en:"Then why do I feel like nothing is actually moving forward?",ar:"طيب ليه حاسس إن مفيش حاجة فعلاً بتتحرك؟"},impact:{en:"Removing all action from the customer, without any visibility, left them with nothing to hold onto.",ar:"إنك تشيل أي تحرك من العميل، من غير أي رؤية، سابته من غير حاجة يمسك بيها."},consider:{en:"What could you give the customer to check or expect, even if there's no direct action needed?",ar:"إيه ممكن تدّيه للعميل يتابعه أو يستناه، حتى لو مفيش تحرك مباشر مطلوب؟"}},
+     {id:"b",quality:"best",label:{en:"There's nothing urgent needed from you right now, and here's exactly what to expect and when.",ar:"مفيش حاجة عاجلة مطلوبة منك دلوقتي، ودي بالظبط اللي المفروض تستناه وإمتى."},consequence:{en:"Okay, that actually makes me feel better about it.",ar:"تمام، ده فعلاً بيخليني حاسس أحسن بخصوص الموضوع."},why:{en:"Pairing the lack of action needed with a clear expectation gave the customer something concrete without extra burden.",ar:"إنك تربط عدم الحاجة لتحرك بتوقع واضح دّى العميل حاجة ملموسة من غير عبء زيادة."}},
+     {id:"c",quality:"partial",label:{en:"You might want to check your email in case there's any update sent over.",ar:"ممكن تتأكد من الإيميل بتاعك لو فيه أي تحديث اتبعت."},consequence:{en:"Might? I was hoping for something more certain than that.",ar:"ممكن؟ كنت متمني حاجة أكتر تأكيد من كده."},impact:{en:"A possible action is better than nothing, but the uncertainty left the customer without real clarity.",ar:"تحرك محتمل أحسن من ولا حاجة، بس عدم اليقين سابت العميل من غير وضوح حقيقي."},consider:{en:"What would make this instruction definite instead of just a possibility?",ar:"إيه اللي ممكن يخلي التعليمة دي مؤكدة بدل مجرد احتمال؟"}}
+   ]
+  },
+  {id:"p12",
+   customer:{en:"I just want to know you actually understand why this matters to me.",ar:"أنا بس عايز أعرف إنك فعلاً فاهم ليه الموضوع ده مهم لي."},
+   prompt:{en:"What would you say next?",ar:"هترد إزاي؟"},
+   options:[
+     {id:"a",quality:"partial",label:{en:"I understand, issues like this can definitely be frustrating for a lot of people.",ar:"فاهم، مشاكل زي دي أكيد ممكن تكون مزعجة لناس كتير."},consequence:{en:"I wasn't really asking about other people, though.",ar:"أنا مكنتش بسأل عن ناس تانية فعلاً."},impact:{en:"Generalizing to other people, rather than this customer's specific situation, missed the personal ask.",ar:"إنك تعمم على ناس تانية، بدل موقف العميل ده بالتحديد، فوّت الطلب الشخصي."},consider:{en:"What would make the understanding sound specific to this customer rather than general?",ar:"إيه اللي ممكن يخلي الفهم حاسس إنه خاص بالعميل ده بدل عام؟"}},
+     {id:"b",quality:"best",label:{en:"I do understand, this has taken up your time repeatedly without a clear resolution, and that matters.",ar:"فعلاً فاهم، الموضوع ده خد وقتك مرارًا من غير حل واضح، وده مهم."},consequence:{en:"Yes, exactly, thank you for actually saying that.",ar:"أيوه، بالظبط، شكرًا إنك فعلاً قلت كده."},why:{en:"Naming the customer's specific experience, rather than a general sentiment, is what made the understanding feel real.",ar:"إنك تسمّي تجربة العميل بالتحديد، بدل إحساس عام، هو اللي خلى الفهم يحس إنه حقيقي."}},
+     {id:"c",quality:"escalating",label:{en:"I understand, and I can assure you it's being taken very seriously by everyone involved.",ar:"فاهم، وأقدر أأكدلك إنه بيتاخد بجدية جدًا من كل الأطراف المعنية."},consequence:{en:"That sounds nice, but it doesn't really tell me anything concrete.",ar:"ده كلام حلو، بس مش فعلاً بيقولّي أي حاجة ملموسة."},impact:{en:"A broad assurance, without specifics, sounded polished but didn't demonstrate actual understanding.",ar:"طمأنة عامة، من غير تفاصيل، حست إنها منمقة بس ماوضحتش فهم حقيقي."},consider:{en:"What specific detail would demonstrate understanding rather than just assert it?",ar:"إيه التفصيلة المحددة اللي ممكن توضح الفهم مش بس تأكده؟"}}
+   ]
+  }
+];
+const MIN_MS = 30*60*1000; // 30 minutes
+const STORAGE_KEY = "callEscalationSim_v1";
+
+/* =========================================================
+   STATE
+   ========================================================= */
+let state = null;
+
+function freshState(){
+  return {
+    language:null,
+    screen:"language", // language | intro | calibration | scenario | reflection | summary
+    scenarioIndex:0,
+    nodeIndex:0,
+    inPractice:false,
+    practiceKind:null, // 'micro' | 'review'
+    usedPracticeIds:[],
+    currentPracticeId:null,
+    lastPracticeId:null,
+    practiceServedCount:0,
+    reviewLogIndex:null,
+    reviewText:"",
+    reviewSubmitted:false,
+    completedNodeIds:{},
+    subStep:0, // for transcript-select (0) then nodes; also stop sub-step
+    metrics:{tension:"Calm", trust:"medium", clarity:"medium"},
+    choiceLog:[],
+    triedByNode:{},
+    turningPointPicked:null,
+    reflection:{r1:"",r2:"",r3:"",r4:"",r5:""},
+    openResponseText:"",
+    openSubmitted:false,
+    startTime:null,
+    completed:false,
+    calibrationDone:false
+  };
+}
+
+function load(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){ return JSON.parse(raw); }
+  }catch(e){}
+  return null;
+}
+function save(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
+}
+
+/* =========================================================
+   HELPERS
+   ========================================================= */
+function tr(key){
+  const dict = T[state.language || "en"];
+  const val = dict[key];
+  return typeof val === "string" ? isolateAcronyms(val) : val;
+}
+function L(obj){
+  const val = obj[state.language || "en"];
+  return typeof val === "string" ? isolateAcronyms(val) : val;
+}
+// Wrap STOP / HEARD acronyms in an explicit LTR span so they can never
+// visually reverse inside RTL (Arabic) text, regardless of surrounding
+// bidi context. Safe no-op in English (wrapping doesn't change LTR order).
+function isolateAcronyms(str){
+  if(typeof str !== "string") return str;
+  return str.replace(/\b(STOP|HEARD)\b/g, '<span dir="ltr" style="unicode-bidi:isolate;display:inline-block;">$1</span>');
+}
+
+function setMetric(quality){
+  const m = state.metrics;
+  if(quality==="best"){
+    if(m.tension==="Calm") m.tension="Calm";
+    else if(m.tension==="Uneasy") m.tension="Calm";
+    else if(m.tension==="Frustrated") m.tension="Uneasy";
+    else if(m.tension==="High") m.tension="Deescalating";
+    else m.tension="Deescalating";
+    m.trust = bump(m.trust,1); m.clarity = bump(m.clarity,1);
+  } else if(quality==="partial"){
+    if(m.tension==="Calm") m.tension="Uneasy";
+    m.clarity = bump(m.clarity, 0);
+  } else {
+    if(m.tension==="Calm") m.tension="Uneasy";
+    else if(m.tension==="Uneasy") m.tension="Frustrated";
+    else if(m.tension==="Frustrated") m.tension="High";
+    else m.tension="High";
+    m.trust = bump(m.trust,-1);
+  }
+}
+function bump(level,dir){
+  const order=["low","medium","strong"];
+  let i = order.indexOf(level);
+  i = Math.max(0, Math.min(2, i+dir));
+  return order[i];
+}
+
+function currentScenario(){ return SCENARIOS[state.scenarioIndex]; }
+function currentNode(){
+  const sc = currentScenario();
+  // node index 0 reserved for transcript-select in scenario 0 only (s1). Others start straight at nodes.
+  if(state.scenarioIndex===0){
+    if(state.nodeIndex===0) return {id:"transcript", type:"transcript"};
+    return sc.nodes[state.nodeIndex-1];
+  }
+  return sc.nodes[state.nodeIndex];
+}
+function totalNodeCount(){
+  const sc = currentScenario();
+  return state.scenarioIndex===0 ? sc.nodes.length+1 : sc.nodes.length;
+}
+
+function currentPracticeItem(){
+  return PRACTICE.find(p=>p.id===state.currentPracticeId) || PRACTICE[0];
+}
+
+function elapsedMs(){
+  if(!state.startTime) return 0;
+  return Date.now()-state.startTime;
+}
+
+/* =========================================================
+   RENDER ENGINE
+   ========================================================= */
+const appEl = document.getElementById("app");
+
+function render(){
+  document.body.setAttribute("dir", state.language==="ar" ? "rtl":"ltr");
+  document.body.setAttribute("lang", state.language==="ar" ? "ar":"en");
+  document.documentElement.setAttribute("lang", state.language==="ar" ? "ar":"en");
+
+  let html = "";
+  html += topBarHtml();
+  html += `<main id="main-content">`;
+  if(state.screen==="language") html += screenLanguage();
+  else if(state.screen==="intro") html += screenIntro();
+  else if(state.screen==="calibration") html += screenCalibration();
+  else if(state.screen==="scenario") html += screenScenario();
+  else if(state.screen==="reflection") html += screenReflection();
+  else if(state.screen==="summary") html += screenSummary();
+  html += `</main>`;
+  appEl.innerHTML = html;
+  attachHandlers();
+  save();
+}
+
+function topBarHtml(){
+  if(state.screen==="language") return "";
+  const langBtns = state.language ? `
+    <div class="langtoggle" role="group" aria-label="Language">
+      <button data-act="setlang" data-lang="en" class="${state.language==='en'?'active':''}">EN</button>
+      <button data-act="setlang" data-lang="ar" class="${state.language==='ar'?'active':''}">AR</button>
+    </div>` : "";
+  let center = "";
+  if(state.screen==="scenario" && !state.completed){
+    if(state.inPractice){
+      center = state.practiceKind==="review" ? tr("reviewLabel") : tr("practiceLabel");
+    } else {
+      center = tr("callOf")(state.scenarioIndex+1);
+    }
+  }
+  let progressPct = 0;
+  if(state.screen==="scenario" && !state.inPractice){
+    const per = 100/4;
+    const within = totalNodeCount() ? (state.nodeIndex/Math.max(1,totalNodeCount())) : 0;
+    progressPct = Math.min(100, (state.scenarioIndex*per) + within*per);
+  } else if(state.screen==="reflection"){ progressPct=96; }
+  else if(state.screen==="summary"){ progressPct=100; }
+
+  return `
+  <div class="topbar">
+    <div class="brandmark"><img class="logo-img" src="${LOGO_WHITE}" alt="${tr('brand')}"></div>
+    <div class="topbar-center">${center}</div>
+    <div style="display:flex;align-items:center;gap:14px;">
+      ${langBtns}
+      <button data-act="askRestart" class="restartlink">${tr("restart")}</button>
+    </div>
+  </div>
+  <div class="progresswrap"><div class="progressbar" style="width:${progressPct}%"></div></div>
+  `;
+}
+
+/* ---------- Language screen ---------- */
+function screenLanguage(){
+  return `
+  <div class="screen center-card" style="max-width:640px;margin:40px auto;">
+    <div class="card" style="text-align:center;">
+      <img class="logo-img logo-large" style="margin:4px auto 18px;" src="${LOGO_BLACK}" alt="Skills Bank">
+      <p class="lede" style="text-align:center;">Choose your language / اختار اللغة</p>
+      <div class="langgrid">
+        <div class="langcard">
+          <h3>English</h3>
+          <span>Continue in English</span>
+          <button class="btn btn-primary" data-act="chooseLang" data-lang="en">Continue in English</button>
+        </div>
+        <div class="langcard" dir="rtl">
+          <h3>العربية</h3>
+          <span>تابع بالعربية</span>
+          <button class="btn btn-primary" data-act="chooseLang" data-lang="ar">تابع بالعربية</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------- Intro screen ---------- */
+function screenIntro(){
+  const savedProgress = hasMeaningfulProgress();
+  if(savedProgress && !state._resumePromptDismissed){
+    return `
+    <div class="screen">
+      <div class="card center-card">
+        <h1>${tr("welcomeBackTitle")}</h1>
+        <p class="lede">${tr("welcomeBackBody")}</p>
+        <div class="btn-row" style="justify-content:center;">
+          <button class="btn btn-primary" data-act="resumeYes">${tr("continueActivity")}</button>
+          <button class="btn btn-secondary" data-act="resumeNo">${tr("startAgainFresh")}</button>
+        </div>
+      </div>
+    </div>`;
+  }
+  return `
+  <div class="screen">
+    <div class="card">
+      <h1>${tr("title")}</h1>
+      <p class="lede">${tr("subtitle")}</p>
+      <p style="margin-top:18px;">${tr("introLede")}</p>
+      <p>${tr("introBody")}</p>
+      <div class="loopchips">
+        ${tr("loop").map(x=>`<span class="chip">${x}</span>`).join("")}
+      </div>
+      <div class="esttime">${tr("estTime")}</div>
+      <div class="btn-row">
+        <button class="btn btn-primary" data-act="beginActivity">${tr("begin")}</button>
+      </div>
+      <p style="margin-top:22px;font-size:12px;color:var(--muted);">${tr("footerNote")}</p>
+    </div>
+  </div>`;
+}
+
+function hasMeaningfulProgress(){
+  return !!state._priorSession && !state._resumePromptDismissed;
+}
+
+/* ---------- Calibration screen ---------- */
+function screenCalibration(){
+  const picked = state._calibPicked;
+  return `
+  <div class="screen">
+    <div class="card">
+      <h2>${tr("calibTitle")}</h2>
+      <p class="lede">${tr("calibLede")}</p>
+    </div>
+    <div class="call-shell">
+      <div class="call-head">
+        <div class="caller-id">
+          <div class="avatar">C</div>
+          <div class="caller-meta">
+            <div class="name">${tr("customerLabel")}</div>
+            <div class="status"><span class="livedot"></span> ${state.language==='ar'?'مكالمة جارية':'Call in progress'}</div>
+          </div>
+        </div>
+      </div>
+      <div class="transcript">
+        <div class="bubble-row customer"><div class="bubble customer">${L({en:T.en.calibCustomer,ar:T.ar.calibCustomer})}</div></div>
+      </div>
+      <div class="decision-area">
+        <div class="decision-prompt">${tr("whatSayNext")}</div>
+        ${!picked ? `
+        <div class="options">
+          <button class="optbtn" data-act="calibPick" data-q="best">${L({en:T.en.calibOptA,ar:T.ar.calibOptA})}</button>
+          <button class="optbtn" data-act="calibPick" data-q="partial">${L({en:T.en.calibOptB,ar:T.ar.calibOptB})}</button>
+          <button class="optbtn" data-act="calibPick" data-q="escalating">${L({en:T.en.calibOptC,ar:T.ar.calibOptC})}</button>
+        </div>` : `
+        <div class="feedback-panel" style="padding:0;border:none;">
+          <div class="fp-block">
+            <div class="fp-label good">${tr("whyHelped")}</div>
+            <div class="fp-text">${tr("calibFeedback")}</div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" data-act="startCall1">${tr("calibContinue")}</button>
+        </div>
+        `}
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------- Scenario screen ---------- */
+function screenScenario(){
+  if(state.inPractice){
+    return screenPractice();
+  }
+  const sc = currentScenario();
+  const node = currentNode();
+
+  let body = "";
+  if(node.type==="transcript") body = renderTranscriptNode(sc);
+  else if(node.type==="mcq") body = renderMcqNode(sc, node);
+  else if(node.type==="stop") body = renderStopNode();
+  else if(node.type==="open") body = renderOpenNode(sc);
+
+  return `
+  <div class="screen">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+        <div>
+          <h2 style="margin-bottom:2px;">${L(sc.theme)}</h2>
+          <p class="lede" style="margin:0;">${L(sc.objective)}</p>
+        </div>
+      </div>
+    </div>
+    <div class="call-shell">
+      <div class="call-head">
+        <div class="caller-id">
+          <div class="avatar">C</div>
+          <div class="caller-meta">
+            <div class="name">${tr("customerLabel")}</div>
+            <div class="status"><span class="livedot"></span> ${state.language==='ar'?'مكالمة جارية':'Call in progress'}</div>
+          </div>
+        </div>
+        ${statePanelHtml()}
+      </div>
+      ${body}
+    </div>
+  </div>`;
+}
+
+function statePanelHtml(){
+  const m = state.metrics;
+  const tensionOrder = ["Calm","Uneasy","Frustrated","High","Deescalating"];
+  const idx = tensionOrder.indexOf(m.tension);
+  const calmTone = (m.tension==="Calm"||m.tension==="Deescalating");
+  const barsOnCount = m.tension==="Calm"?1:m.tension==="Uneasy"?2:m.tension==="Frustrated"?3:m.tension==="High"?4:2;
+  let bars="";
+  for(let i=0;i<4;i++){
+    bars += `<span class="tbar ${i<barsOnCount?'on':''} ${calmTone?'calmtone':''}"></span>`;
+  }
+  return `
+  <div class="statepanel">
+    <div class="statitem">
+      <div class="label">${state.language==='ar'?'التوتر':'Tension'}</div>
+      <div class="tension-bars">${bars}</div>
+      <div class="val">${tr("tension")[m.tension]}</div>
+    </div>
+    <div class="statitem">
+      <div class="label">${tr("trust")}</div>
+      <div class="val">${tr("level")[m.trust]}</div>
+    </div>
+    <div class="statitem">
+      <div class="label">${tr("clarity")}</div>
+      <div class="val">${tr("level")[m.clarity]}</div>
+    </div>
+  </div>`;
+}
+
+function renderTranscriptNode(sc){
+  const picked = state.turningPointPicked;
+  const lines = sc.transcript.map((line,i)=>{
+    const clickable = picked===null;
+    const isSelected = picked===i;
+    return `<div class="bubble-row ${line.speaker}">
+      <div class="bubble ${line.speaker} ${clickable?'clickable':''} ${isSelected?'selectedline':''}"
+        ${clickable?`data-act="pickTurning" data-idx="${i}" tabindex="0" role="button"`:''}>
+        ${L(line)}
+      </div>
+    </div>`;
+  }).join("");
+
+  let feedback = "";
+  if(picked!==null){
+    const isCorrect = sc.transcript[picked].turningPoint===true;
+    feedback = `
+    <div class="feedback-panel">
+      <div class="fp-block">
+        <div class="fp-label ${isCorrect?'good':''}">${isCorrect ? tr("whyHelped") : tr("consider")}</div>
+        <div class="fp-text">${isCorrect ? L(sc.turningPointFeedback.correct) : L(sc.turningPointFeedback.other)}</div>
+      </div>
+      <div class="btn-row"><button class="btn btn-primary" data-act="advanceNode">${tr("continueBtn")}</button></div>
+    </div>`;
+  }
+
+  return `
+  <div class="transcript">${lines}</div>
+  <div class="decision-area">
+    <div class="decision-prompt">${tr("whereShift")}</div>
+    <p style="color:var(--muted);font-size:13.5px;margin-top:-6px;">${tr("whereShiftHint")}</p>
+  </div>
+  ${feedback}
+  `;
+}
+
+function renderMcqNode(sc, node){
+  // Determine transcript to show above (scenario transcript, static, non-clickable) for scenarios 2-4,
+  // or nothing extra for scenario 1 (already shown transcript node once).
+  let transcriptHtml = "";
+  if(state.scenarioIndex!==0 && state.nodeIndex===0){
+    transcriptHtml = `<div class="transcript">${sc.transcript.map(line=>`
+      <div class="bubble-row ${line.speaker}"><div class="bubble ${line.speaker}">${L(line)}</div></div>
+    `).join("")}</div>`;
+  }
+
+  const key = node.id;
+  const tried = state.triedByNode[key] || [];
+  const answered = state._answeredNode===key ? state._lastPick : null;
+
+  if(node.contextLine){
+    transcriptHtml += `<div class="transcript" style="padding-top:14px;">
+      <div class="bubble-row customer"><div class="bubble customer">${L(node.contextLine)}</div></div>
+    </div>`;
+  }
+
+  let heardBar = "";
+  if(typeof node.heardStep==="number"){
+    heardBar = `<div style="padding:14px 20px 0;">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;" dir="ltr">
+        ${tr("heardLetters").map((pair,i)=>`
+          <span class="chip" dir="${state.language==='ar'?'rtl':'ltr'}" style="background:${i===node.heardStep?'var(--navy)':'var(--lightblue)'};color:${i===node.heardStep?'#fff':'var(--navy)'};">${pair[0]} · ${pair[1]}</span>
+        `).join("")}
+      </div>
+    </div>`;
+  }
+
+  let optionsHtml = "";
+  if(!answered){
+    optionsHtml = `<div class="options">
+      ${node.options.map(opt=>{
+        const isTried = tried.includes(opt.id);
+        return `<button class="optbtn ${isTried?'tried':''}" ${isTried?'disabled':''} data-act="pickOption" data-node="${key}" data-opt="${opt.id}">
+          ${L(opt.label)} ${isTried?`<span class="triedtag">${state.language==='ar'?'اتجرب':'Tried'}</span>`:''}
+        </button>`;
+      }).join("")}
+    </div>`;
+  } else {
+    const opt = node.options.find(o=>o.id===answered);
+    const isBest = opt.quality==="best";
+    const isAnalysis = node.mode==="analysis";
+
+    if(isAnalysis){
+      // Informational: single feedback block, always continue, no retry.
+      optionsHtml = `
+      <div class="feedback-panel">
+        <div class="fp-block">
+          <div class="fp-label ${isBest?'good':''}">${isBest? tr("whyHelped") : tr("consider")}</div>
+          <div class="fp-text">${L(opt.consequence)}</div>
+        </div>
+        ${opt.coaching ? `
+        <div class="fp-block">
+          <div class="fp-text">${L(opt.coaching)}</div>
+        </div>` : ""}
+        <div class="btn-row"><button class="btn btn-primary" data-act="advanceNode">${tr("continueBtn")}</button></div>
+      </div>`;
+    } else {
+      optionsHtml = `
+      <div class="feedback-panel">
+        <div class="fp-block">
+          <div class="fp-label ${isBest?'good':''}">${isBest? tr("whyHelped") : tr("whatHappened")}</div>
+          <div class="fp-text">${L(isBest?(opt.why||opt.consequence):opt.consequence)}</div>
+        </div>
+        ${!isBest ? `
+        <div class="fp-block">
+          <div class="fp-label">${tr("impact")}</div>
+          <div class="fp-text">${L(opt.impact)}</div>
+        </div>
+        <div class="fp-block">
+          <div class="fp-label">${tr("consider")}</div>
+          <div class="fp-text">${L(opt.consider)}</div>
+        </div>
+        <div class="btn-row"><button class="btn btn-primary" data-act="retryNode" data-node="${key}">${tr("tryAnother")}</button></div>
+        ` : `
+        <div class="btn-row"><button class="btn btn-primary" data-act="advanceNode">${tr("continueBtn")}</button></div>
+        `}
+      </div>`;
+    }
+  }
+
+  return `
+  ${transcriptHtml}
+  ${heardBar}
+  <div class="decision-area">
+    <div class="decision-prompt">${L(node.prompt)}</div>
+    ${optionsHtml}
+  </div>`;
+}
+
+const STOP_STEPS = ["S","T","O","P"];
+function renderStopNode(){
+  const step = state.subStep || 0;
+  const titles = ["stopS_title","stopT_title","stopO_title","stopP_title"];
+  const bodies = ["stopS_body","stopT_body","stopO_body","stopP_body"];
+  let content = "";
+  if(step===0){
+    content = `<div class="stop-step-title">${tr(titles[0])}</div><p>${tr(bodies[0])}</p>
+    <div class="btn-row" style="justify-content:center;"><button class="btn btn-primary" data-act="stopNext">${tr("stopContinue")}</button></div>`;
+  } else if(step===1){
+    content = `<div class="stop-step-title">${tr(titles[1])}</div><p>${tr(bodies[1])}</p>
+    <div class="breathe-circle" aria-hidden="true"></div>
+    <div class="btn-row" style="justify-content:center;"><button class="btn btn-primary" data-act="stopNext">${tr("stopContinue")}</button></div>`;
+  } else if(step===2){
+    const picked = state._observePicked;
+    content = `<div class="stop-step-title">${tr(titles[2])}</div><p>${tr(bodies[2])}</p>
+    <div class="observe-opts">
+      ${["stopO1","stopO2","stopO3"].map((k,i)=>`
+        <button class="optbtn" data-act="observePick" data-i="${i}" ${picked===i?'style="border-color:var(--teal);background:#F0FDFA;"':''}>${tr(k)}</button>
+      `).join("")}
+    </div>
+    ${picked!==null && picked!==undefined ? `<div class="btn-row" style="justify-content:center;"><button class="btn btn-primary" data-act="stopNext">${tr("stopContinue")}</button></div>` : ""}
+    `;
+  } else if(step===3){
+    content = `<div class="stop-step-title">${tr(titles[3])}</div><p>${tr(bodies[3])}</p>
+    <div class="btn-row" style="justify-content:center;"><button class="btn btn-primary" data-act="advanceNode">${tr("continueBtn")}</button></div>`;
+  }
+  return `
+  <div class="stop-wrap">
+    <p style="color:var(--muted);font-size:13px;">${tr("stopIntro")}</p>
+    <div class="stop-letters" dir="ltr">
+      ${STOP_STEPS.map((l,i)=>`<div class="stop-letter ${i===step?'active':''} ${i<step?'done':''}">${l}</div>`).join("")}
+    </div>
+    ${content}
+  </div>`;
+}
+
+function renderOpenNode(sc){
+  const submitted = state.openSubmitted;
+  let transcriptHtml = `<div class="transcript">${sc.transcript.map(line=>`
+    <div class="bubble-row ${line.speaker}"><div class="bubble ${line.speaker}">${L(line)}</div></div>
+  `).join("")}</div>`;
+
+  if(!submitted){
+    return `
+    ${transcriptHtml}
+    <div class="decision-area">
+      <div class="decision-prompt">${tr("openPrompt")}</div>
+      <textarea id="openTextarea" placeholder="${tr('openPlaceholder')}" aria-label="${tr('openPrompt')}">${state.openResponseText||""}</textarea>
+      <div class="btn-row"><button class="btn btn-primary" data-act="submitOpen">${tr("submitBtn")}</button></div>
+    </div>`;
+  }
+  const modelText = {
+    en:"I understand why that's hard to trust after what's happened. I'm not going to promise something I can't guarantee, but here's exactly what I can do right now: I'll escalate this with the specific detail of your case attached, and I'll give you a direct reference so you can follow up without repeating everything again. Does that work as a starting point?",
+    ar:"متفهم ليه صعب تصدق ده بعد اللي حصل. مش هوعدك بحاجة مش متأكد إني أقدر أوفيها، بس ده بالظبط اللي أقدر أعمله دلوقتي: هصعّد الموضوع بتفاصيل حالتك بالتحديد، وهديك رقم مرجعي مباشر عشان تتابع من غير ما تكرر كل حاجة تاني. ده يصلح كنقطة بداية؟"
+  };
+  return `
+  ${transcriptHtml}
+  <div class="decision-area">
+    <div class="decision-prompt">${tr("compareTitle")}</div>
+    <div class="model-box" style="background:var(--white);border:1px solid var(--line);border-inline-start:none;margin-bottom:14px;">
+      <strong>${tr("agentLabel")}:</strong> ${escapeHtml(state.openResponseText)}
+    </div>
+    <p style="font-weight:700;color:var(--navy);">${tr("checklistLead")}</p>
+    <ul class="checklist">
+      ${tr("checklistItems").map(it=>`<li><span class="mark">✓</span> ${it}</li>`).join("")}
+    </ul>
+    <div class="fp-label good" style="margin-top:10px;">${tr("modelTitle")}</div>
+    <div class="model-box">${L(modelText)}</div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" data-act="editOpen">${tr("editResponse")}</button>
+      <button class="btn btn-primary" data-act="advanceNode">${tr("continueCall")}</button>
+    </div>
+  </div>`;
+}
+
+function escapeHtml(str){
+  const div=document.createElement("div"); div.textContent=str||""; return div.innerHTML;
+}
+
+/* ---------- Practice screen ---------- */
+function screenPractice(){
+  if(state.practiceKind==="review"){
+    return screenReviewPractice();
+  }
+  const item = currentPracticeItem();
+  const answered = state._answeredNode===("practice_"+item.id) ? state._lastPick : null;
+  const tried = state.triedByNode["practice_"+item.id] || [];
+
+  let optionsHtml="";
+  if(!answered){
+    optionsHtml = `<div class="options">
+      ${item.options.map(opt=>{
+        const isTried = tried.includes(opt.id);
+        return `<button class="optbtn ${isTried?'tried':''}" ${isTried?'disabled':''} data-act="pickPractice" data-opt="${opt.id}">
+          ${L(opt.label)} ${isTried?`<span class="triedtag">${state.language==='ar'?'اتجرب':'Tried'}</span>`:''}
+        </button>`;
+      }).join("")}
+    </div>`;
+  } else {
+    const opt = item.options.find(o=>o.id===answered);
+    const isBest = opt.quality==="best";
+    optionsHtml = `
+    <div class="feedback-panel">
+      <div class="fp-block">
+        <div class="fp-label ${isBest?'good':''}">${isBest? tr("whyHelped") : tr("whatHappened")}</div>
+        <div class="fp-text">${L(isBest?(opt.why||opt.consequence):opt.consequence)}</div>
+      </div>
+      ${!isBest ? `
+      <div class="fp-block"><div class="fp-label">${tr("impact")}</div><div class="fp-text">${L(opt.impact)}</div></div>
+      <div class="fp-block"><div class="fp-label">${tr("consider")}</div><div class="fp-text">${L(opt.consider)}</div></div>
+      <div class="btn-row"><button class="btn btn-primary" data-act="retryPractice">${tr("tryAnother")}</button></div>
+      ` : `
+      <div class="btn-row"><button class="btn btn-primary" data-act="finishPracticeItem">${tr("continueBtn")}</button></div>
+      `}
+    </div>`;
+  }
+
+  return `
+  <div class="screen">
+    <div class="card">
+      <span class="badge">${tr("practiceLabel")}</span>
+      <p class="lede" style="margin-top:2px;">${tr("quickerNote")}</p>
+    </div>
+    <div class="call-shell">
+      <div class="call-head">
+        <div class="caller-id">
+          <div class="avatar">C</div>
+          <div class="caller-meta"><div class="name">${tr("customerLabel")}</div></div>
+        </div>
+      </div>
+      <div class="transcript">
+        <div class="bubble-row customer"><div class="bubble customer">${L(item.customer)}</div></div>
+      </div>
+      <div class="decision-area">
+        <div class="decision-prompt">${L(item.prompt)}</div>
+        ${optionsHtml}
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------- Review-a-previous-decision fallback (practice pool exhausted) ---------- */
+function screenReviewPractice(){
+  const entry = state.choiceLog[state.reviewLogIndex];
+  if(!entry){
+    // Defensive fallback: if the referenced entry is somehow gone, fail safely
+    // forward instead of rendering a broken screen.
+    console.warn("[loop-protection] Review entry missing; skipping to reflection.");
+    return screenReflection();
+  }
+  const submitted = state.reviewSubmitted;
+  const bodyBelow = !submitted ? `
+    <textarea id="reviewTextarea" placeholder="${tr('openPlaceholder')}" aria-label="${tr('reviewPrompt')}">${state.reviewText||""}</textarea>
+    <div class="btn-row"><button class="btn btn-primary" data-act="submitReview">${tr("submitBtn")}</button></div>
+  ` : `
+    <div class="model-box" style="background:var(--white);border:1px solid var(--line);border-inline-start:none;margin-bottom:14px;">
+      <strong>${tr("agentLabel")}:</strong> ${escapeHtml(state.reviewText)}
+    </div>
+    <div class="btn-row"><button class="btn btn-primary" data-act="finishReviewItem">${tr("continueBtn")}</button></div>
+  `;
+  return `
+  <div class="screen">
+    <div class="card">
+      <span class="badge">${tr("reviewLabel")}</span>
+      <p class="lede" style="margin-top:2px;">${tr("reviewIntro")}</p>
+    </div>
+    <div class="call-shell">
+      <div class="decision-area">
+        <div class="fp-block">
+          <div class="fp-label">${tr("earlierPrompt")}</div>
+          <div class="fp-text">${L(entry.prompt)}</div>
+        </div>
+        <div class="fp-block">
+          <div class="fp-label">${tr("yourAnswerWas")}</div>
+          <div class="fp-text">${L(entry.optionLabel)}</div>
+        </div>
+        <div class="decision-prompt" style="margin-top:10px;">${tr("strengthenPrompt")}</div>
+        ${bodyBelow}
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------- Reflection screen ---------- */
+function screenReflection(){
+  const r = state.reflection;
+  return `
+  <div class="screen">
+    <div class="card">
+      <h1>${tr("reflectionTitle")}</h1>
+      <p class="lede">${tr("reflectionLede")}</p>
+      <div class="field">
+        <label for="r1">${tr("r1Label")}</label>
+        <textarea id="r1" style="min-height:70px;">${r.r1}</textarea>
+      </div>
+      <div class="field">
+        <label for="r2">${tr("r2Label")}</label>
+        <textarea id="r2" style="min-height:70px;">${r.r2}</textarea>
+      </div>
+      <div class="field">
+        <label for="r3">${tr("r3Label")}</label>
+        <select id="r3">
+          <option value="">--</option>
+          ${tr("heardLetters").map(p=>`<option value="${p[1]}" ${r.r3===p[1]?'selected':''}>${p[0]} — ${p[1]}</option>`).join("")}
+        </select>
+      </div>
+      <div class="field">
+        <label for="r4">${tr("r4Label")}</label>
+        <textarea id="r4" style="min-height:70px;">${r.r4}</textarea>
+      </div>
+      <div class="field">
+        <label for="r5">${tr("r5Label")}</label>
+        <select id="r5">
+          <option value="">--</option>
+          ${tr("r5options").map(o=>`<option value="${o}" ${r.r5===o?'selected':''}>${o}</option>`).join("")}
+        </select>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" data-act="finishReflection">${tr("finishBtn")}</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------- Summary screen ---------- */
+function behavioralSummary(){
+  const counts={best:0,partial:0,escalating:0};
+  state.choiceLog.forEach(c=>counts[c.quality] = (counts[c.quality]||0)+1);
+  const total = state.choiceLog.length || 1;
+  const bestRatio = counts.best/total;
+  const escRatio = counts.escalating/total;
+
+  const lines = [];
+  if(state.language==="ar"){
+    if(bestRatio>=0.55) lines.push("لاحظت الإشارات العاطفية باستمرار قبل ما ترد، وده ظهر واضح في أكتر من مكالمة.");
+    else lines.push("بدأت تلاحظ الإشارات العاطفية أول بأول، وده أساس مهم تبني عليه.");
+    lines.push("كنت أقوى لما ركزت على توضيح قلق العميل بدل ما ترجع على طول للإجراء أو الحل.");
+    if(escRatio>0.25) lines.push("حاجة تستاهل تتمرن عليها أكتر: الاعتراف بمشاعر العميل قبل ما تنتقل للحل.");
+    else lines.push("حاجة تستاهل تتمرن عليها أكتر: إنك تخلي كل رد فيه خطوة جاية واضحة وملموسة.");
+  } else {
+    if(bestRatio>=0.55) lines.push("You consistently noticed emotional signals before responding, and it showed across several calls.");
+    else lines.push("You're building the habit of noticing emotional signals early, that's a strong foundation.");
+    lines.push("You were strongest when you clarified the customer's concern instead of jumping straight to process or solution.");
+    if(escRatio>0.25) lines.push("One area to keep practising: acknowledging the emotion before moving into the solution.");
+    else lines.push("One area to keep practising: making sure every response includes a clear, concrete next step.");
+  }
+  return lines;
+}
+
+function screenSummary(){
+  const lines = behavioralSummary();
+  const r = state.reflection;
+  return `
+  <div class="screen">
+    <div class="summary-dark">
+      <h1>${tr("summaryTitle")}</h1>
+      <div class="pillars">
+        ${tr("summaryPillars").map(p=>`
+          <div class="pillar"><div class="ptitle">${p[0]}</div><div class="ptext">${isolateAcronyms(p[1])}</div></div>
+        `).join("")}
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px;">
+      <h2>${state.language==='ar'?'ملاحظات عن أدائك':'A look at your calls'}</h2>
+      <ul class="behaviorlist">
+        ${lines.map(l=>`<li>${l}</li>`).join("")}
+      </ul>
+    </div>
+    <div class="card">
+      <h2>${tr("myPlanTitle")}</h2>
+      <ul class="behaviorlist">
+        <li><strong>${tr("r1Label")}</strong><br>${escapeHtml(r.r1)||"—"}</li>
+        <li><strong>${tr("r2Label")}</strong><br>${escapeHtml(r.r2)||"—"}</li>
+        <li><strong>${tr("r3Label")}</strong><br>${escapeHtml(r.r3)||"—"}</li>
+        <li><strong>${tr("r4Label")}</strong><br>${escapeHtml(r.r4)||"—"}</li>
+        <li><strong>${tr("r5Label")}</strong><br>${escapeHtml(r.r5)||"—"}</li>
+      </ul>
+      <div class="btn-row">
+        <button class="btn btn-teal" data-act="copyPlan">${tr("copyPlan")}</button>
+        <button class="btn btn-secondary" data-act="reviewCalls">${tr("reviewCalls")}</button>
+        <button class="btn btn-primary" data-act="finishActivity">${tr("finish")}</button>
+      </div>
+      <p id="copyMsg" style="color:var(--teal);font-weight:700;font-size:13px;margin-top:10px;"></p>
+    </div>
+  </div>`;
+}
+
+/* =========================================================
+   EVENT HANDLING
+   ========================================================= */
+function attachHandlers(){
+  appEl.querySelectorAll("[data-act]").forEach(el=>{
+    el.addEventListener("click", onAction);
+    if(el.classList.contains("bubble") && el.dataset.act==="pickTurning"){
+      el.addEventListener("keydown", e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); onAction({currentTarget:el}); } });
+    }
+  });
+}
+
+function onAction(e){
+  const el = e.currentTarget;
+  const act = el.dataset.act;
+
+  if(act==="chooseLang"){
+    state.language = el.dataset.lang;
+    state.screen="intro";
+    render(); return;
+  }
+  if(act==="setlang"){
+    state.language = el.dataset.lang;
+    render(); return;
+  }
+  if(act==="resumeYes"){
+    state._resumePromptDismissed=true;
+    state.screen = state._resumeScreen || "intro";
+    render(); return;
+  }
+  if(act==="resumeNo"){
+    const lang = state.language;
+    state = freshState(); state.language=lang; state.screen="intro"; state.startTime=null;
+    render(); return;
+  }
+  if(act==="beginActivity"){
+    state.startTime = Date.now();
+    state.screen="calibration";
+    render(); return;
+  }
+  if(act==="calibPick"){
+    state._calibPicked = el.dataset.q;
+    render(); return;
+  }
+  if(act==="startCall1"){
+    state.screen="scenario"; state.scenarioIndex=0; state.nodeIndex=0;
+    render(); return;
+  }
+  if(act==="pickTurning"){
+    state.turningPointPicked = parseInt(el.dataset.idx,10);
+    render(); return;
+  }
+  if(act==="pickOption"){
+    const nodeId = el.dataset.node, optId = el.dataset.opt;
+    const node = currentNode();
+    const opt = node.options.find(o=>o.id===optId);
+    state._answeredNode = nodeId; state._lastPick = optId;
+    setMetric(opt.quality);
+    state.choiceLog.push({scenario:state.scenarioIndex, node:nodeId, quality:opt.quality, prompt:node.prompt, optionLabel:opt.label});
+    if(!(opt.quality==="best")){
+      const list = state.triedByNode[nodeId] || [];
+      if(!list.includes(optId)) list.push(optId);
+      state.triedByNode[nodeId]=list;
+    }
+    render(); return;
+  }
+  if(act==="retryNode"){
+    state._answeredNode=null; state._lastPick=null;
+    render(); return;
+  }
+  if(act==="stopNext"){
+    state.subStep = (state.subStep||0)+1;
+    render(); return;
+  }
+  if(act==="observePick"){
+    state._observePicked = parseInt(el.dataset.i,10);
+    render(); return;
+  }
+  if(act==="submitOpen"){
+    const ta = document.getElementById("openTextarea");
+    const val = ta ? ta.value.trim() : "";
+    if(!val) { ta && ta.focus(); return; }
+    state.openResponseText = val;
+    state.openSubmitted = true;
+    state.choiceLog.push({scenario:state.scenarioIndex, node:"s4open", quality:"best"});
+    render(); return;
+  }
+  if(act==="editOpen"){
+    state.openSubmitted=false; render(); return;
+  }
+  if(act==="advanceNode"){
+    advanceWithinScenario();
+    return;
+  }
+  if(act==="pickPractice"){
+    const item = currentPracticeItem();
+    const optId = el.dataset.opt;
+    const opt = item.options.find(o=>o.id===optId);
+    const key = "practice_"+item.id;
+    state._answeredNode = key; state._lastPick = optId;
+    setMetric(opt.quality);
+    if(!(opt.quality==="best")){
+      const list = state.triedByNode[key] || [];
+      if(!list.includes(optId)) list.push(optId);
+      state.triedByNode[key]=list;
+    }
+    render(); return;
+  }
+  if(act==="retryPractice"){
+    state._answeredNode=null; state._lastPick=null; render(); return;
+  }
+  if(act==="finishPracticeItem"){
+    finishPractice();
+    return;
+  }
+  if(act==="submitReview"){
+    const ta = document.getElementById("reviewTextarea");
+    const val = ta ? ta.value.trim() : "";
+    if(!val){ ta && ta.focus(); return; }
+    state.reviewText = val;
+    state.reviewSubmitted = true;
+    render(); return;
+  }
+  if(act==="finishReviewItem"){
+    finishPractice();
+    return;
+  }
+  if(act==="finishReflection"){
+    state.reflection.r1 = valOf("r1");
+    state.reflection.r2 = valOf("r2");
+    state.reflection.r3 = valOf("r3");
+    state.reflection.r4 = valOf("r4");
+    state.reflection.r5 = valOf("r5");
+    state.completed = true;
+    state.screen="summary";
+    render(); return;
+  }
+  if(act==="copyPlan"){
+    const r = state.reflection;
+    const text = [tr("myPlanTitle"),
+      tr("r1Label")+" "+r.r1, tr("r2Label")+" "+r.r2, tr("r3Label")+" "+r.r3,
+      tr("r4Label")+" "+r.r4, tr("r5Label")+" "+r.r5].join("\n");
+    if(navigator.clipboard){
+      navigator.clipboard.writeText(text).then(()=>{
+        const m=document.getElementById("copyMsg"); if(m) m.textContent=tr("copied");
+      });
+    }
+    return;
+  }
+  if(act==="reviewCalls"){ openReviewModal(); return; }
+  if(act==="closeModal"){ closeModal(); return; }
+  if(act==="finishActivity"){
+    return;
+  }
+  if(act==="askRestart"){ openRestartModal(); return; }
+  if(act==="confirmRestart"){
+    const lang = state.language;
+    localStorage.removeItem(STORAGE_KEY);
+    state = freshState(); state.language=lang; state.screen="intro";
+    closeModal(); render(); return;
+  }
+  if(act==="cancelRestart"){ closeModal(); return; }
+}
+
+function valOf(id){ const e=document.getElementById(id); return e?e.value.trim():""; }
+
+function advanceWithinScenario(){
+  // Mark the node we're leaving as complete so it's never treated as fresh
+  // if some future code path accidentally points back at it.
+  const leavingNode = currentNode();
+  if(leavingNode && leavingNode.id){ state.completedNodeIds[leavingNode.id] = true; }
+
+  const prevScenarioIndex = state.scenarioIndex, prevNodeIndex = state.nodeIndex;
+
+  state._answeredNode=null; state._lastPick=null; state._observePicked=null; state.subStep=0;
+  const sc = currentScenario();
+  const nodesLen = sc.nodes.length;
+  const isLastNode = state.scenarioIndex===0 ? (state.nodeIndex >= nodesLen) : (state.nodeIndex >= nodesLen-1);
+
+  if(!isLastNode){
+    state.nodeIndex += 1;
+    guardAgainstStall(prevScenarioIndex, prevNodeIndex);
+    render();
+    return;
+  }
+  // scenario complete
+  state.turningPointPicked = null;
+  if(state.scenarioIndex < SCENARIOS.length-1){
+    state.scenarioIndex += 1;
+    state.nodeIndex = 0;
+    render();
+    return;
+  }
+  // all 4 scenarios done -> check time
+  checkTimeGateThenProceed();
+}
+
+// Diagnostic-only safety net: if forward navigation somehow lands back on the
+// exact node it started from (a circular-reference bug), log it for developers
+// and force an extra step forward rather than trapping the learner silently.
+function guardAgainstStall(prevScenarioIndex, prevNodeIndex){
+  if(state.scenarioIndex===prevScenarioIndex && state.nodeIndex===prevNodeIndex){
+    console.warn("[loop-protection] Navigation did not advance (scenario "+state.scenarioIndex+", node "+state.nodeIndex+"). Forcing progression.");
+    state.nodeIndex += 1;
+  }
+}
+
+// Extra-practice safety net: even with 12 non-repeating micro-scenarios plus a
+// review-your-own-decisions fallback, cap the absolute number of extra rounds
+// so the time gate can never feel endless under any clock edge case.
+const PRACTICE_SAFETY_CAP = 24;
+
+// Pick the next unused practice scenario. Once every scenario in the pool has
+// been used this session, returns null so the caller can fall back to the
+// "review a previous decision" consolidation interaction instead of repeating
+// the same small set of questions.
+function pickNextPracticeId(){
+  const unused = PRACTICE.filter(p => !state.usedPracticeIds.includes(p.id));
+  if(unused.length === 0) return null;
+  // extra safety: never repeat the immediately previous id even in edge cases
+  const candidates = unused.filter(p => p.id !== state.lastPracticeId);
+  const pool = candidates.length ? candidates : unused;
+  return pool[Math.floor(Math.random()*pool.length)].id;
+}
+
+// Choose a past main-scenario decision to bring back for the review fallback.
+// Prefers a choice that wasn't the strongest response, since that's the most
+// useful thing to revisit; falls back to any logged choice if every one was
+// already the best response.
+function pickReviewLogIndex(){
+  const eligible = state.choiceLog
+    .map((entry,i)=>({entry,i}))
+    .filter(x => x.entry.prompt && x.entry.optionLabel); // only fully-logged response nodes
+  if(eligible.length===0) return null;
+  const nonBest = eligible.filter(x => x.entry.quality!=="best");
+  const pool = nonBest.length ? nonBest : eligible;
+  return pool[Math.floor(Math.random()*pool.length)].i;
+}
+
+function enterNextPracticeRound(){
+  state._answeredNode=null; state._lastPick=null;
+  state.reviewSubmitted=false; state.reviewText="";
+
+  const nextId = pickNextPracticeId();
+  if(nextId){
+    state.practiceKind = "micro";
+    state.currentPracticeId = nextId;
+  } else {
+    const idx = pickReviewLogIndex();
+    if(idx===null){
+      // nothing left to review and nothing left to practice: fail safely
+      // forward rather than trap the learner (should be effectively unreachable).
+      console.warn("[loop-protection] No unused practice scenarios and nothing to review; advancing to reflection.");
+      state.inPractice=false;
+      state.screen="reflection";
+      render();
+      return;
+    }
+    state.practiceKind = "review";
+    state.reviewLogIndex = idx;
+  }
+  render();
+}
+
+function checkTimeGateThenProceed(){
+  if(elapsedMs() >= MIN_MS){
+    state.screen="reflection";
+    render();
+    return;
+  }
+  state.inPractice = true;
+  state.practiceServedCount = 0;
+  enterNextPracticeRound();
+}
+
+function finishPractice(){
+  if(state.currentPracticeId){ state.usedPracticeIds.push(state.currentPracticeId); }
+  state.lastPracticeId = state.currentPracticeId;
+  state.currentPracticeId = null;
+  state.practiceServedCount += 1;
+  state._answeredNode=null; state._lastPick=null;
+
+  if(elapsedMs() >= MIN_MS || state.practiceServedCount >= PRACTICE_SAFETY_CAP){
+    if(state.practiceServedCount >= PRACTICE_SAFETY_CAP && elapsedMs() < MIN_MS){
+      console.warn("[loop-protection] Practice safety cap reached before the time gate cleared; advancing to reflection to avoid an endless loop.");
+    }
+    state.inPractice=false;
+    state.screen="reflection";
+    render();
+    return;
+  }
+
+  enterNextPracticeRound();
+}
+
+/* ---------- Modals ---------- */
+function openRestartModal(){
+  const overlay = document.createElement("div");
+  overlay.className="modal-overlay"; overlay.id="modalOverlay";
+  overlay.innerHTML = `
+    <div class="modal-box" role="dialog" aria-modal="true">
+      <h2>${tr("confirmRestartTitle")}</h2>
+      <p>${tr("confirmRestartBody")}</p>
+      <div class="btn-row" style="justify-content:center;">
+        <button class="btn btn-secondary" data-act="cancelRestart">${tr("confirmNo")}</button>
+        <button class="btn btn-primary" data-act="confirmRestart" style="background:var(--coral);">${tr("confirmYes")}</button>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+  overlay.querySelectorAll("[data-act]").forEach(el=>el.addEventListener("click", onAction));
+}
+function openReviewModal(){
+  const overlay = document.createElement("div");
+  overlay.className="modal-overlay"; overlay.id="modalOverlay";
+  const summaryPerCall = SCENARIOS.map((sc,i)=>{
+    const choices = state.choiceLog.filter(c=>c.scenario===i);
+    const bestCount = choices.filter(c=>c.quality==="best").length;
+    return `<div class="fp-block"><div class="fp-label good">${tr("callOf")(i+1)}: ${L(sc.theme)}</div>
+      <div class="fp-text">${bestCount}/${choices.length||1} ${state.language==='ar'?'اختيارات أقوى رد ممكن':'strongest-response choices'}</div></div>`;
+  }).join("");
+  overlay.innerHTML = `
+    <div class="modal-box" role="dialog" aria-modal="true" style="text-align:left;max-width:480px;">
+      <h2>${tr("reviewTitle")}</h2>
+      <p class="lede">${tr("reviewBody")}</p>
+      ${summaryPerCall}
+      <div class="btn-row" style="justify-content:center;">
+        <button class="btn btn-primary" data-act="closeModal">${tr("close")}</button>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+  overlay.querySelectorAll("[data-act]").forEach(el=>el.addEventListener("click", onAction));
+}
+function closeModal(){
+  const m = document.getElementById("modalOverlay");
+  if(m) m.remove();
+}
+
+/* =========================================================
+   INIT
+   ========================================================= */
+// One-time dev sanity check: catch duplicated node IDs at load time, since a
+// duplicate ID is a common cause of accidental circular navigation.
+function auditNodeIds(){
+  const seen = {};
+  SCENARIOS.forEach(sc=>{
+    sc.nodes.forEach(n=>{
+      if(seen[n.id]) console.warn("[loop-protection] Duplicate node id detected:", n.id);
+      seen[n.id]=true;
+    });
+  });
+  const seenPractice = {};
+  PRACTICE.forEach(p=>{
+    if(seenPractice[p.id]) console.warn("[loop-protection] Duplicate practice id detected:", p.id);
+    seenPractice[p.id]=true;
+  });
+}
+
+function init(){
+  auditNodeIds();
+  const loaded = load();
+  if(loaded && loaded.startTime && !loaded.completed && (loaded.choiceLog||[]).length>0){
+    state = Object.assign(freshState(), loaded);
+    state._priorSession = true;
+    state._resumeScreen = loaded.screen; // remember where they actually were
+    state.screen = "intro"; // land on intro so the resume prompt can show first
+  } else if(loaded){
+    state = Object.assign(freshState(), loaded);
+    state._priorSession = false;
+  } else {
+    state = freshState();
+  }
+  render();
+}
+init();
+
+})();
+</script>
+</body>
+</html>
